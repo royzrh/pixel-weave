@@ -1,4 +1,5 @@
 use super::Mode;
+use crate::tr;
 pub const SOURCE_BOX: Rect = Rect {
     min: pos2(22., 178.),
     max: pos2(280., 268.),
@@ -92,15 +93,22 @@ impl App {
         let top = 70.;
         let bottom = h - 76.;
         photo(&p, area(24., 18., 32., 32.), &self.logo);
-        label(&p, 66., 34., "像素重排", 22., INK);
+        label(&p, 66., 34., tr("像素重排", "Pixel Weave"), 22., INK);
+        #[cfg(not(feature = "english"))]
         label(&p, 174., 36., "PIXEL WEAVE", 12., DIM);
-        if button(ui, area(w - 257., 16., 112., 38.), "导出 MP4", WHITE, ready) {
+        if button(
+            ui,
+            area(w - 257., 16., 112., 38.),
+            tr("导出 MP4", "Export MP4"),
+            WHITE,
+            ready,
+        ) {
             self.save(ctx, 2)
         }
         if button(
             ui,
             area(w - 133., 16., 110., 38.),
-            "保存 PNG",
+            tr("保存 PNG", "Save PNG"),
             if ready { RED } else { WHITE },
             ready,
         ) {
@@ -109,11 +117,11 @@ impl App {
         line(&p, 0., top, w, top);
         line(&p, split, top, split, h);
 
-        label(&p, 23., 100., "重排方式", 15., INK);
+        label(&p, 23., 100., tr("重排方式", "Mode"), 15., INK);
         for (i, mode, title) in [
-            (0, Mode::Pair, "双图转换"),
-            (1, Mode::Palette, "彩色拼图"),
-            (2, Mode::Shuffle, "打乱还原"),
+            (0, Mode::Pair, tr("双图转换", "Pair")),
+            (1, Mode::Palette, tr("彩色拼图", "Palette")),
+            (2, Mode::Shuffle, tr("打乱还原", "Shuffle")),
         ] {
             let on = self.cfg.mode == mode;
             if button(
@@ -138,9 +146,9 @@ impl App {
             let y = if source || !pair { 178. } else { 309. };
             let rect = area(22., y, 258., 90.);
             let slot = if source {
-                "像素来源"
+                tr("像素来源", "Source")
             } else {
-                "目标图片"
+                tr("目标图片", "Target")
             };
             let selected = if source {
                 self.cfg.source.is_some()
@@ -175,7 +183,14 @@ impl App {
                     p.line_segment([center - v, center + v], Stroke::new(1.6_f32, RED));
                 }
                 label(&p, 115., y + 31., slot, 16., INK);
-                label(&p, 115., y + 58., "点击选择图片", 13., RED);
+                label(
+                    &p,
+                    115.,
+                    y + 58.,
+                    tr("点击选择图片", "Click to choose an image"),
+                    13.,
+                    RED,
+                );
                 if res.clicked() && active {
                     self.open(ctx, source)
                 }
@@ -211,8 +226,18 @@ impl App {
                 );
             }
             line(&p, 230., y + 45., 270., y + 45.);
-            label(&p, 238., y + 23., "更换", 13., INK);
-            label(&p, 238., y + 66., "删除", 13., RED);
+            for (offset, title, color) in [
+                (23., tr("更换", "Change"), INK),
+                (66., tr("删除", "Clear"), RED),
+            ] {
+                p.text(
+                    pos2(252., y + offset),
+                    Align2::CENTER_CENTER,
+                    title,
+                    FontId::proportional(if cfg!(feature = "english") { 12. } else { 13. }),
+                    color,
+                );
+            }
             let mut name = item.name.chars().take(7).collect::<String>();
             if name.len() != item.name.len() {
                 name.push('…')
@@ -234,7 +259,14 @@ impl App {
                 DIM,
             );
             let replace = res.on_hover_text(&item.name).clicked() || change.clicked();
-            if active && remove.on_hover_text("从当前模式移除，保留原文件").clicked() {
+            if active
+                && remove
+                    .on_hover_text(tr(
+                        "从当前模式移除，保留原文件",
+                        "Remove from this mode and keep the original file",
+                    ))
+                    .clicked()
+            {
                 self.remove_photo(source);
                 ctx.request_repaint();
             } else if active && replace {
@@ -245,7 +277,7 @@ impl App {
             if button(
                 ui,
                 area(112., 274., 78., 29.),
-                "对调",
+                tr("对调", "Swap"),
                 WHITE,
                 active && (self.cfg.source.is_some() || self.cfg.goal().is_some()),
             ) {
@@ -258,36 +290,104 @@ impl App {
                     &p,
                     23.,
                     419.,
-                    format!("{} × {} 粒子", grid.width(), grid.height()),
+                    format!(
+                        "{} × {} {}",
+                        grid.width(),
+                        grid.height(),
+                        tr("粒子", "particles")
+                    ),
                     13.,
                     INK,
                 );
-                label(&p, 23., 443., "目标图居中裁切", 12.5, DIM);
+                label(
+                    &p,
+                    23.,
+                    443.,
+                    tr("目标图居中裁切", "Target cropped to fit"),
+                    12.5,
+                    DIM,
+                );
                 if button(
                     ui,
                     area(169., 415., 111., 34.),
-                    "保存像素底图",
+                    tr("保存像素底图", "Save Grid"),
                     WHITE,
                     active,
                 ) {
                     self.save(ctx, 1)
                 }
             } else {
-                label(&p, 23., 422., "可同时拖入两张图，第一张提供像素", 13., DIM);
-                label(&p, 23., 444., "第二张决定重排后的图案", 13., DIM);
+                label(
+                    &p,
+                    23.,
+                    422.,
+                    tr(
+                        "可同时拖入两张图，第一张提供像素",
+                        "The first image supplies the pixels.",
+                    ),
+                    13.,
+                    DIM,
+                );
+                label(
+                    &p,
+                    23.,
+                    444.,
+                    tr("第二张决定重排后的图案", "The second sets the pattern."),
+                    13.,
+                    DIM,
+                );
             }
         } else if self.cfg.mode == Mode::Shuffle {
-            label(&p, 23., 302., "打乱目标图的像素，再逐个归位", 14., INK);
-            label(&p, 23., 327., "保留原比例，长边最多 4096 像素", 13., DIM);
-            if button(ui, area(22., 353., 122., 36.), "重新打乱", INK, ready) {
+            label(
+                &p,
+                23.,
+                302.,
+                tr(
+                    "打乱目标图的像素，再逐个归位",
+                    "Scatter the pixels, then restore them.",
+                ),
+                14.,
+                INK,
+            );
+            label(
+                &p,
+                23.,
+                327.,
+                tr(
+                    "保留原比例，长边最多 4096 像素",
+                    "Preserves proportions up to 4096 px.",
+                ),
+                13.,
+                DIM,
+            );
+            if button(
+                ui,
+                area(22., 353., 122., 36.),
+                tr("重新打乱", "Reshuffle"),
+                INK,
+                ready,
+            ) {
                 self.run(ctx, self.cfg.clone(), None, None)
             }
-            if button(ui, area(154., 353., 126., 36.), "保存打乱图", WHITE, ready) {
+            if button(
+                ui,
+                area(154., 353., 126., 36.),
+                tr("保存打乱图", "Save Shuffle"),
+                WHITE,
+                ready,
+            ) {
                 self.save(ctx, 1)
             }
         } else {
-            label(&p, 23., 303., "输出边长", 15., INK);
-            label(&p, 112., 304., "居中裁成正方形", 12.5, DIM);
+            label(&p, 23., 303., tr("输出边长", "Side (px)"), 15., INK);
+            label(
+                &p,
+                112.,
+                304.,
+                tr("居中裁成正方形", "Square center crop"),
+                12.5,
+                DIM,
+            );
             for (i, n) in [128, 512, 1024, 4096].into_iter().enumerate() {
                 let on = self.cfg.side == n;
                 if button(
@@ -308,39 +408,55 @@ impl App {
                 23.,
                 393.,
                 match self.cfg.side {
-                    128 => "16,384 色",
-                    512 => "262,144 色",
-                    1024 => "1,048,576 色",
-                    _ => "16,777,216 色 · 全部 24 位 RGB",
+                    128 => tr("16,384 色", "16,384 colors"),
+                    512 => tr("262,144 色", "262,144 colors"),
+                    1024 => tr("1,048,576 色", "1,048,576 colors"),
+                    _ => tr(
+                        "16,777,216 色 · 全部 24 位 RGB",
+                        "16,777,216 colors · Full 24-bit RGB",
+                    ),
                 },
                 13.,
                 DIM,
             );
-            label(&p, 23., 433., "希尔伯特曲线", 14., INK);
-            if button(ui, area(165., 415., 115., 35.), "保存起始图", WHITE, ready) {
+            label(&p, 23., 433., tr("希尔伯特曲线", "Hilbert curve"), 14., INK);
+            if button(
+                ui,
+                area(165., 415., 115., 35.),
+                tr("保存起始图", "Save Palette"),
+                WHITE,
+                ready,
+            ) {
                 self.save(ctx, 1)
             }
         }
         line(&p, 22., 467., 280., 467.);
-        label(&p, 23., 494., "变换时长", 15., INK);
-        label(&p, 123., 494., "预览和导出同步", 12.5, DIM);
+        label(&p, 23., 494., tr("变换时长", "Duration"), 15., INK);
+        label(
+            &p,
+            123.,
+            494.,
+            tr("预览和导出同步", "Preview and export"),
+            12.5,
+            DIM,
+        );
         for (i, n) in [5, 8, 12, 16].into_iter().enumerate() {
             if button(
                 ui,
                 area(22. + i as f32 * 66., 518., 60., 35.),
-                &format!("{n} 秒"),
+                &format!("{n} {}", tr("秒", "s")),
                 if self.seconds == n { INK } else { WHITE },
                 active,
             ) {
                 self.seconds = n;
             }
         }
-        label(&p, 23., 576., "MP4 帧率", 14., INK);
+        label(&p, 23., 576., tr("MP4 帧率", "MP4 rate"), 14., INK);
         for (i, fps) in [60, 120].into_iter().enumerate() {
             if button(
                 ui,
                 area(96. + i as f32 * 95., 561., 89., 30.),
-                &format!("{fps} 帧/秒"),
+                &format!("{fps} {}", tr("帧/秒", "fps")),
                 if self.export_fps == fps { INK } else { WHITE },
                 active,
             ) {
@@ -356,18 +472,35 @@ impl App {
                 12.5,
                 DIM,
             );
-            label(&p, 23., h - 76., "每张最多 64 MiB、6400 万像素", 12.5, DIM);
+            label(
+                &p,
+                23.,
+                h - 76.,
+                tr(
+                    "每张最多 64 MiB、6400 万像素",
+                    "Up to 64 MiB and 64 MP per image",
+                ),
+                12.5,
+                DIM,
+            );
         }
         if h > 645. {
             line(&p, 22., h - 59., 280., h - 59.);
-            label(&p, 24., h - 31., "本地处理", 13., DIM);
+            label(
+                &p,
+                24.,
+                h - 31.,
+                tr("本地处理", "Local processing"),
+                13.,
+                DIM,
+            );
             label(
                 &p,
                 142.,
                 h - 31.,
                 self.work
                     .as_ref()
-                    .map(|w| format!("重排  {:.1} ms", w.ms))
+                    .map(|w| format!("{}  {:.1} ms", tr("重排", "Time"), w.ms))
                     .unwrap_or_default(),
                 13.,
                 DIM,
@@ -386,13 +519,31 @@ impl App {
             let empty = need_source && self.cfg.goal().is_none();
             let c = view.center();
             let (heading, subtitle) = if !pair {
-                ("选择目标图片", "点击下方按钮或将一张图片拖入窗口")
+                (
+                    tr("选择目标图片", "Choose a target image"),
+                    tr(
+                        "点击下方按钮或将一张图片拖入窗口",
+                        "Click below or drop an image here.",
+                    ),
+                )
             } else if empty {
-                ("拖入两张图片", "第一张提供像素，第二张决定图案")
+                (
+                    tr("拖入两张图片", "Drop two images here"),
+                    tr(
+                        "第一张提供像素，第二张决定图案",
+                        "The first supplies The second sets the pattern.",
+                    ),
+                )
             } else if need_source {
-                ("还需选择像素来源", "目标图片已就绪")
+                (
+                    tr("还需选择像素来源", "Choose a source image"),
+                    tr("目标图片已就绪", "Your target is ready."),
+                )
             } else {
-                ("还需选择目标图片", "像素来源已就绪")
+                (
+                    tr("还需选择目标图片", "Choose a target image"),
+                    tr("像素来源已就绪", "Your source is ready."),
+                )
             };
             {
                 for (offset, stroke) in [(-13., DIM), (13., RED)] {
@@ -433,9 +584,9 @@ impl App {
                 ui,
                 area(c.x - 75., c.y + 66., 150., 41.),
                 if need_source {
-                    "选择来源图"
+                    tr("选择来源图", "Choose Source")
                 } else {
-                    "选择目标图"
+                    tr("选择目标图", "Choose Target")
                 },
                 RED,
                 active,
@@ -445,9 +596,15 @@ impl App {
             line(&p, split, bottom, w, bottom);
             let hint = if self.note.is_empty() {
                 if pair {
-                    "选好两张图后，点击播放或按空格开始"
+                    tr(
+                        "选好两张图后，点击播放或按空格开始",
+                        "Once both images are ready, click Play or press Space.",
+                    )
                 } else {
-                    "选好图片后，点击播放或按空格开始"
+                    tr(
+                        "选好图片后，点击播放或按空格开始",
+                        "Once the image is ready, click Play or press Space.",
+                    )
                 }
             } else {
                 &self.note
@@ -471,11 +628,11 @@ impl App {
         line(&p, split, bottom, w, bottom);
         let y = bottom + 29.;
         let title = if self.playing {
-            "暂停"
+            tr("暂停", "Pause")
         } else if self.t >= 1. {
-            "重播"
+            tr("重播", "Replay")
         } else {
-            "播放"
+            tr("播放", "Play")
         };
         if button(ui, area(split + 20., y - 17., 72., 34.), title, INK, active) {
             self.toggle()
@@ -505,7 +662,10 @@ impl App {
             label(&p, split + 21., bottom + 58., dimensions, 12., DIM);
         }
         let hint = if self.note.is_empty() {
-            "按住查看目标图   /   空格播放"
+            tr(
+                "按住查看目标图   /   空格播放",
+                "Hold to see the target   /   Space to play or pause",
+            )
         } else {
             &self.note
         };

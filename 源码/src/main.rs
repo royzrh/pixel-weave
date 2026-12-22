@@ -19,10 +19,15 @@ use std::{
     time::Instant,
 };
 
+/// Select the UI language at compile time, including text used by worker threads.
+const fn tr(zh: &'static str, en: &'static str) -> &'static str {
+    if cfg!(feature = "english") { en } else { zh }
+}
+
 fn main() -> eframe::Result<()> {
     let size = NativeOptionsBuilder::options();
     eframe::run_native(
-        "像素重排",
+        tr("像素重排", "Pixel Weave"),
         size,
         Box::new(|cc| Ok(Box::new(App::new(&cc.egui_ctx)))),
     )
@@ -237,7 +242,11 @@ impl App {
                     .iter()
                     .any(|p| p.and_then(|img| img.file.as_ref()) == Some(path))
             {
-                self.note = "这张图片已选中，可用「对调」移动到另一栏".into();
+                self.note = tr(
+                    "这张图片已选中，可用「对调」移动到另一栏",
+                    "Image already selected. Click Swap to move it to the other slot.",
+                )
+                .into();
                 return;
             }
         }
@@ -259,7 +268,7 @@ impl App {
                 Some(a.clone()),
                 Some(b.clone()),
             ),
-            _ => self.note = "请选择一张或两张图片".into(),
+            _ => self.note = tr("请选择一张或两张图片", "Choose one or two images.").into(),
         }
     }
     fn run(&mut self, ctx: &Context, cfg: Setup, a: Option<PathBuf>, b: Option<PathBuf>) {
@@ -267,7 +276,7 @@ impl App {
             return;
         }
         self.playing = false;
-        self.note = "正在重排像素…".into();
+        self.note = tr("正在重排像素…", "Rearranging pixels…").into();
         let (tx, rx) = channel();
         self.job = Some(rx);
         let ctx = ctx.clone();
@@ -277,10 +286,11 @@ impl App {
                 // 两个文件都通过校验后才提交结果，失败时保持原来的两张图。
                 let mut next = cfg;
                 if let Some(path) = a {
-                    next.source = Some(Photo::read(&path, "来源")?);
+                    next.source = Some(Photo::read(&path, tr("来源", "Source"))?);
                 }
                 if let Some(path) = b {
-                    next.goals[next.mode as usize] = Some(Photo::read(&path, "目标")?);
+                    next.goals[next.mode as usize] =
+                        Some(Photo::read(&path, tr("目标", "Target"))?);
                 }
                 let work = next.calculate(seed);
                 Ok(Done::Ready(next, work))
@@ -293,11 +303,11 @@ impl App {
         self.playing = false;
         if let Some(p) = rfd::FileDialog::new()
             .set_title(if source {
-                "选择像素来源图"
+                tr("选择像素来源图", "Choose Source")
             } else {
-                "选择目标图"
+                tr("选择目标图", "Choose Target")
             })
-            .add_filter("允许的图片", inputs::EXTENSIONS)
+            .add_filter(tr("允许的图片", "Supported images"), inputs::EXTENSIONS)
             .pick_file()
         {
             self.files(ctx, vec![p], source)
@@ -312,13 +322,13 @@ impl App {
         };
         let ext = if kind == 2 { "mp4" } else { "png" };
         let base = match kind {
-            1 if self.cfg.mode == Mode::Pair => "像素底图",
-            1 if self.cfg.mode == Mode::Palette => "希尔伯特起始图",
-            1 => "打乱起点",
-            2 => "重排动画",
-            _ if self.cfg.mode == Mode::Shuffle => "还原结果",
-            _ if self.cfg.mode == Mode::Pair => "双图重排",
-            _ => "彩色拼图",
+            1 if self.cfg.mode == Mode::Pair => tr("像素底图", "pixel-grid"),
+            1 if self.cfg.mode == Mode::Palette => tr("希尔伯特起始图", "hilbert-palette"),
+            1 => tr("打乱起点", "shuffled"),
+            2 => tr("重排动画", "pixel-weave"),
+            _ if self.cfg.mode == Mode::Shuffle => tr("还原结果", "restored"),
+            _ if self.cfg.mode == Mode::Pair => tr("双图重排", "two-images"),
+            _ => tr("彩色拼图", "Palette"),
         };
         let Some(path) = rfd::FileDialog::new()
             .set_file_name(format!("{base}.{ext}"))
@@ -331,14 +341,18 @@ impl App {
             .extension()
             .is_some_and(|x| x.eq_ignore_ascii_case(ext))
         {
-            self.note = format!("请使用 .{ext} 后缀");
+            self.note = format!(
+                "{} .{ext} {}",
+                tr("请使用", "Use the"),
+                tr("后缀", "extension.")
+            );
             return;
         }
         self.playing = false;
         self.note = if kind == 2 {
-            "正在编码动画…"
+            tr("正在编码动画…", "Encoding video…")
         } else {
-            "正在保存图片…"
+            tr("正在保存图片…", "Saving image…")
         }
         .into();
         let (tx, rx) = channel();
@@ -356,8 +370,13 @@ impl App {
                 } else {
                     &work.result
                 };
-                img.save(&path)
-                    .map_err(|_| "写入失败，请换一个保存位置".to_string())
+                img.save(&path).map_err(|_| {
+                    tr(
+                        "写入失败，请换一个保存位置",
+                        "Could not save the image. Try another folder.",
+                    )
+                    .to_string()
+                })
             };
             let _ = tx.send(r.map(|_| Done::Saved));
             ctx.request_repaint();
@@ -383,9 +402,15 @@ impl App {
                 self.tick = Instant::now();
                 self.note.clear();
             }
-            Ok(Ok(Done::Saved)) => self.note = "已保存".into(),
+            Ok(Ok(Done::Saved)) => self.note = tr("已保存", "Saved").into(),
             Ok(Err(msg)) => self.note = msg,
-            Err(TryRecvError::Disconnected) => self.note = "处理失败，请更换图片".into(),
+            Err(TryRecvError::Disconnected) => {
+                self.note = tr(
+                    "处理失败，请更换图片",
+                    "Processing failed. Try another image.",
+                )
+                .into()
+            }
             Err(TryRecvError::Empty) => {
                 ctx.request_repaint_after(std::time::Duration::from_millis(100));
                 return;
@@ -457,7 +482,13 @@ impl eframe::App for App {
                     let slot = self.drop_source.take();
                     self.dropped(ctx, v, slot)
                 }
-                None => self.note = "请拖入本地图片文件".into(),
+                None => {
+                    self.note = tr(
+                        "请拖入本地图片文件",
+                        "Drop an image file from your computer.",
+                    )
+                    .into()
+                }
                 _ if !hover => self.drop_source = None,
                 _ => {}
             }

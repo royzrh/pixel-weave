@@ -3,6 +3,9 @@ name = "pixel-weave"
 version = "1.0.0"
 edition = "2024"
 
+[features]
+english = []
+
 [dependencies]
 eframe = { version = "0.31.1", default-features = false, features = ["glow", "default_fonts"] }
 image = { version = "0.25.5", default-features = false, features = ["png","jpeg","webp","bmp","gif"] }

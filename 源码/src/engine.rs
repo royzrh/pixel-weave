@@ -40,7 +40,10 @@ pub struct Work {
 pub fn process(src: Option<&RgbImage>, goal: &RgbImage, mode: Mode, side: u32, seed: u32) -> Work {
     let (result, auxiliary, ms) = match mode {
         Mode::Pair => {
-            let input = fit(src.expect("双图模式须提供来源"), crate::film::EDGE);
+            let input = fit(
+                src.expect("pair mode requires a source image"),
+                crate::film::EDGE,
+            );
             let target = crop(goal, input.width(), input.height());
             let now = Instant::now();
             let film = crate::film::Film::new(&input, &target);

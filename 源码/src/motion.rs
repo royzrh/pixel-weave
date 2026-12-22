@@ -1,4 +1,5 @@
 //! 预计算粒子轨迹。窗口与导出共用同一时间坐标，拖到任意位置都会得到同一帧。
+use crate::tr;
 use crate::{engine::Mode, pixels, scale};
 use image::RgbImage;
 use rayon::prelude::*;
@@ -311,7 +312,12 @@ impl Motion {
             .stdin(Stdio::piped())
             .stderr(Stdio::null())
             .spawn()
-            .map_err(|_| "未找到 FFmpeg，无法导出动画")?;
+            .map_err(|_| {
+                tr(
+                    "未找到 FFmpeg，无法导出动画",
+                    "Could not start FFmpeg. Check that ffmpeg.exe is on PATH.",
+                )
+            })?;
         let mut stream = child.stdin.take().unwrap();
         let mut complete = true;
         // 片头、片尾复用静帧，运动段按输出帧率逐帧采样轨迹。
@@ -337,7 +343,11 @@ impl Motion {
         if child.wait().is_ok_and(|s| s.success()) && complete {
             Ok(())
         } else {
-            Err("视频编码失败，请检查保存位置和 FFmpeg".into())
+            Err(tr(
+                "视频编码失败，请检查保存位置和 FFmpeg",
+                "Encoding failed. Check the output folder and FFmpeg installation.",
+            )
+            .into())
         }
     }
 }

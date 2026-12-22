@@ -1,0 +1,46 @@
+# Pixel Weave
+
+[简体中文](README.md) · English
+
+Pixel Weave is a Windows desktop app built with Rust and egui. Use the colors of one photo to recreate the shapes in another, or watch scattered pixels find their way back into place. The app processes images locally and saves the result as a PNG or the animation as an MP4.
+
+## Run from source
+
+The repository contains the source code and icons. Install stable Rust with support for the 2024 edition, Cargo, and the Windows build tools for your toolchain.
+
+- **MSVC** requires Visual Studio C++ Build Tools and the Windows SDK. Build in a developer shell where `rc.exe` is available.
+- **GNU** requires MinGW-w64 with `gcc` and `windres` on your `PATH`.
+
+Open PowerShell in the repository root and run the English version.
+
+```powershell
+Set-Location .\源码
+$env:CARGO_TARGET_DIR = Join-Path $env:TEMP 'pixel-weave-target'
+cargo run --release --locked --features english
+```
+
+For the Chinese version, run `cargo run --release --locked` in the same directory. Cargo selects the language at build time. Both versions share the same source code and output filename.
+
+The commands above put build files in the temporary directory because some MinGW tools have trouble with non-ASCII paths. If your temporary directory contains non-ASCII characters, set `CARGO_TARGET_DIR` to a writable ASCII-only path.
+
+To build without launching the app, run `cargo build --release --locked --features english`. The executable is at `$env:CARGO_TARGET_DIR\release\pixel-weave.exe`. Run `cargo test --release --locked --features english` to test the English build. Omit `--features english` from either command for Chinese.
+
+## Try it
+
+Select **Shuffle**, drop a photo into the window, and press Space to play or pause. Drag the timeline to inspect a frame. Press and hold the preview to compare it with the target.
+
+| Mode | How it works |
+| --- | --- |
+| Pair | Drop two images together. The first supplies the pixels and the second sets the pattern. Pixel Weave center-crops the target to match the source aspect ratio. Click **Swap** to reverse their roles. |
+| Palette | Choose a target image and rearrange a palette laid out along a Hilbert curve. Pick a square canvas of 128, 512, 1024, or 4096 pixels per side. At 4096, the result uses each of the 16,777,216 possible 24-bit RGB colors exactly once. |
+| Shuffle | Scatter the pixels of one image and return them to their original positions. The image keeps its aspect ratio, with a maximum of 4096 pixels on the longer side. |
+
+Press `Ctrl+O` to choose a target image. In Pair mode, press `Ctrl+Shift+O` to choose the source.
+
+Pixel Weave accepts PNG, JPG, JPEG, WebP, BMP, and GIF files. Each image can be up to 64 MiB and 64 million pixels, with a maximum of 32,768 pixels on either side. Transparent areas are composited over white.
+
+## Save and export
+
+- **Save PNG** saves the final result. The left panel also lets you save the pixel grid, the initial Hilbert palette, or the shuffled image, depending on the mode.
+- **Export MP4** requires FFmpeg with `libx264` support. Add the folder containing `ffmpeg.exe` to your `PATH` and restart the app. Preview and PNG export work without FFmpeg.
+- Choose a transition of 5, 8, 12, or 16 seconds and an export rate of 60 or 120 fps. The video holds the opening and closing frames for one extra second in total, so an 8-second transition produces a 9-second video.
