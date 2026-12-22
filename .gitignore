@@ -1,0 +1,9 @@
+target/
+*.exe
+*.pdb
+/draft/
+.env*
+!.env.example
+*.pem
+*.key
+secrets.*
