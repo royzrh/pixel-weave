@@ -1,12 +1,21 @@
-//! One thread owns an encoder, its COM apartment and the reusable NV12 frame.
+//! One thread owns the platform encoder and the reusable NV12 frame.
 use image::RgbImage;
 use rayon::prelude::*;
-use std::{ffi::c_void, os::windows::ffi::OsStrExt, path::Path, ptr};
+#[cfg(target_os = "windows")]
+use std::os::windows::ffi::OsStrExt;
+#[cfg(target_os = "macos")]
+use std::{ffi::CString, os::unix::ffi::OsStrExt};
+use std::{ffi::c_void, path::Path, ptr};
+
+#[cfg(target_os = "windows")]
+type PathChar = u16;
+#[cfg(target_os = "macos")]
+type PathChar = std::ffi::c_char;
 
 unsafe extern "C" {
     fn pw_open(
         out: *mut *mut c_void,
-        path: *const u16,
+        path: *const PathChar,
         w: u32,
         h: u32,
         fps: u32,
@@ -30,7 +39,10 @@ pub struct Encoder {
 impl Encoder {
     pub fn open(path: &Path, size: (u32, u32), fps: u32) -> Result<Self, i32> {
         let (w, h) = (size.0.next_multiple_of(2), size.1.next_multiple_of(2));
+        #[cfg(target_os = "windows")]
         let path: Vec<_> = path.as_os_str().encode_wide().chain([0]).collect();
+        #[cfg(target_os = "macos")]
+        let path = CString::new(path.as_os_str().as_bytes()).map_err(|_| -1)?;
         let mut handle = ptr::null_mut();
         let pixels = vec![0; (w * h * 3 / 2) as usize];
         // Small frames may contain independently moving pixels right up to
@@ -126,6 +138,26 @@ fn nv12(frame: &RgbImage, dst: &mut [u8]) {
 #[cfg(test)]
 mod tests {
     use super::*;
+    #[cfg(target_os = "macos")]
+    #[test]
+    fn avfoundation_writes_odd_frames_at_both_rates() {
+        for fps in [60, 120] {
+            let path =
+                std::env::temp_dir().join(format!("weave-native-{}-{fps}.mp4", std::process::id()));
+            std::fs::File::create_new(&path).unwrap();
+            let frame = RgbImage::from_pixel(127, 125, image::Rgb([255, 0, 0]));
+            let mut encoder = Encoder::open(&path, frame.dimensions(), fps).unwrap();
+            for i in 0..fps {
+                encoder.write(i, (i == 0).then_some(&frame)).unwrap();
+            }
+            encoder.finish().unwrap();
+            let result = std::fs::read(&path).unwrap();
+            std::fs::remove_file(path).unwrap();
+            assert_eq!(&result[4..8], b"ftyp");
+            assert!(result.windows(4).any(|tag| tag == b"moov"));
+        }
+    }
+
     #[test]
     fn nv12_black_padding_and_chroma() {
         let mut out = [0; 6];

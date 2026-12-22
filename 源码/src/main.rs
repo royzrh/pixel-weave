@@ -1,4 +1,4 @@
-#![windows_subsystem = "windows"]
+#![cfg_attr(target_os = "windows", windows_subsystem = "windows")]
 mod engine;
 mod export;
 mod film;
@@ -158,9 +158,22 @@ struct App {
 impl App {
     fn new(ctx: &Context) -> Self {
         let mut fonts = FontDefinitions::default();
-        let root = std::env::var("WINDIR").unwrap_or("C:\\Windows".to_string());
-        for file in ["msyh.ttc", "simhei.ttf", "simsun.ttc"] {
-            if let Ok(bytes) = std::fs::read(PathBuf::from(&root).join("Fonts").join(file)) {
+        #[cfg(target_os = "windows")]
+        let root =
+            PathBuf::from(std::env::var_os("WINDIR").unwrap_or_else(|| "C:\\Windows".into()))
+                .join("Fonts");
+        #[cfg(target_os = "windows")]
+        let files = ["msyh.ttc", "simhei.ttf", "simsun.ttc"];
+        #[cfg(target_os = "macos")]
+        let root = PathBuf::from("/System/Library/Fonts");
+        #[cfg(target_os = "macos")]
+        let files = [
+            "Hiragino Sans GB.ttc",
+            "STHeiti Light.ttc",
+            "STHeiti Medium.ttc",
+        ];
+        for file in files {
+            if let Ok(bytes) = std::fs::read(root.join(file)) {
                 fonts
                     .font_data
                     .insert("zh".into(), Arc::new(FontData::from_owned(bytes)));
@@ -543,7 +556,7 @@ impl eframe::App for App {
             if ctx.input(|i| i.key_pressed(Key::Space)) {
                 self.toggle()
             }
-            if ctx.input(|i| i.modifiers.ctrl && i.key_pressed(Key::O)) {
+            if ctx.input(|i| i.modifiers.command && i.key_pressed(Key::O)) {
                 self.open(
                     ctx,
                     self.cfg.mode == Mode::Pair && ctx.input(|i| i.modifiers.shift),

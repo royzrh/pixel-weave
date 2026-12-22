@@ -7,3 +7,5 @@ target/
 *.pem
 *.key
 secrets.*
+
+/dist/

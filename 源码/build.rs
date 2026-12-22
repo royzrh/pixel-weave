@@ -2,7 +2,12 @@ use std::{env, path::PathBuf, process::Command};
 
 fn main() {
     println!("cargo:rerun-if-changed=assets/pixel-weave.ico");
-    if env::var("CARGO_CFG_TARGET_OS").as_deref() != Ok("windows") {
+    let os = env::var("CARGO_CFG_TARGET_OS").unwrap();
+    if os == "macos" {
+        build_macos();
+        return;
+    }
+    if os != "windows" {
         return;
     }
 
@@ -59,4 +64,35 @@ fn main() {
         "cargo:rustc-link-arg-bin=pixel-weave={}",
         resource.display()
     );
+}
+
+fn build_macos() {
+    println!("cargo:rerun-if-changed=src/media_macos.m");
+    let out = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("media_macos.o");
+    let arch = match env::var("CARGO_CFG_TARGET_ARCH").as_deref() {
+        Ok("aarch64") => "arm64",
+        Ok("x86_64") => "x86_64",
+        _ => panic!("unsupported macOS architecture"),
+    };
+    let status = Command::new("xcrun")
+        .args([
+            "--sdk",
+            "macosx",
+            "clang",
+            "-arch",
+            arch,
+            "-fobjc-arc",
+            "-O2",
+            "-c",
+            "src/media_macos.m",
+            "-o",
+        ])
+        .arg(&out)
+        .status()
+        .expect("macOS Command Line Tools missing");
+    assert!(status.success(), "Failed to compile media_macos.m");
+    println!("cargo:rustc-link-arg={}", out.display());
+    for framework in ["AVFoundation", "CoreVideo", "CoreMedia", "Foundation"] {
+        println!("cargo:rustc-link-lib=framework={framework}");
+    }
 }

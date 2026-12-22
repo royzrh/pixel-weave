@@ -721,10 +721,14 @@ impl App {
                 active,
             ) && let Some(folder) = path.parent()
                 && (!folder.is_dir()
-                    || std::process::Command::new("explorer.exe")
-                        .arg(folder)
-                        .spawn()
-                        .is_err())
+                    || std::process::Command::new(if cfg!(target_os = "macos") {
+                        "/usr/bin/open"
+                    } else {
+                        "explorer.exe"
+                    })
+                    .arg(folder)
+                    .spawn()
+                    .is_err())
             {
                 self.note = tr("无法打开保存文件夹", "Could not open the export folder.").into();
             }
