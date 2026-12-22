@@ -6,10 +6,8 @@ use rayon::prelude::*;
 type Pt = [f32; 2];
 const STEPS: usize = 120;
 pub const EDGE: u32 = 192;
-// 以长边 128 格为位移基准，让同一画面比例的移动代价不随粒子密度变化。
-const TRAVEL_BASE: f32 = 128.;
 const SCALE: usize = 6;
-const TRAVEL: f32 = 9.0;
+mod assignment;
 
 pub struct Film {
     keys: Vec<Vec<Pt>>,
@@ -18,74 +16,10 @@ pub struct Film {
     h: usize,
 }
 
-// 一次交换的能量差除以 2。颜色和位置都是平方距离，可直接用两个差向量的内积计算。
-fn assign(src: &RgbImage, target: &RgbImage, travel: f32) -> Vec<usize> {
-    let (w, h) = (src.width() as usize, src.height() as usize);
-    let n = w * h;
-    let lambda = travel.sqrt() * TRAVEL_BASE / w.max(h) as f32;
-    let features = |img: &RgbImage| {
-        img.pixels()
-            .enumerate()
-            .map(|(i, p)| {
-                [
-                    p[0] as f32,
-                    p[1] as f32,
-                    p[2] as f32,
-                    (i % w) as f32 * lambda,
-                    (i / w) as f32 * lambda,
-                ]
-            })
-            .collect::<Vec<_>>()
-    };
-    let a = features(src);
-    let b = features(target);
-    let mut map: Vec<_> = (0..n).collect();
-    let mut rng = 537199;
-    // 从原位置开始，先全局寻找有益交换，再缩小搜索范围。每次交换保持一一对应。
-    for (radius, passes) in [
-        (0, 32), // 半径为 0 表示全图采样。
-        (48, 36),
-        (24, 36),
-        (12, 32),
-        (6, 24),
-        (3, 20),
-        (1, 10),
-    ] {
-        let r = radius.min(w.max(h) as i32);
-        for _ in 0..passes {
-            for i in 0..n {
-                let j = if radius == 0 {
-                    random(&mut rng) as usize % n
-                } else {
-                    let mut offset = || (random(&mut rng) % (2 * r + 1) as u32) as i32 - r;
-                    let x = (i % w) as i32 + offset();
-                    let y = (i / w) as i32 + offset();
-                    if x < 0 || x >= w as i32 || y < 0 || y >= h as i32 {
-                        continue;
-                    }
-                    y as usize * w + x as usize
-                };
-                let (s, t) = (map[i], map[j]);
-                let mut delta = 0.;
-                for k in 0..5 {
-                    delta += (a[s][k] - a[t][k]) * (b[i][k] - b[j][k]);
-                }
-                if delta < -0.001 {
-                    map.swap(i, j)
-                }
-            }
-        }
-    }
-    map
-}
-
 impl Film {
     pub fn new(src: &RgbImage, goal: &RgbImage) -> Self {
-        Self::build(src, goal, TRAVEL)
-    }
-    fn build(src: &RgbImage, goal: &RgbImage, weight: f32) -> Self {
         let (w, h) = (src.width() as usize, src.height() as usize);
-        let map = assign(src, goal, weight);
+        let map = assignment::assign(src, goal);
         let colors = map
             .iter()
             .map(|&i| src.get_pixel((i % w) as u32, (i / w) as u32).0)
@@ -159,6 +93,21 @@ impl Film {
                     .map(|(p, a)| [p[0] + (a[0] - p[0]) * settle, p[1] + (a[1] - p[1]) * settle])
                     .collect(),
             );
+        }
+        // 长距离换位会在途中留下大块空区，最近点渲染会把单个色点放得很大。
+        // 只校正中间帧的分布，保留原始轨迹的起点和落点。
+        if src != goal {
+            keys[1..STEPS]
+                .par_iter_mut()
+                .enumerate()
+                .for_each(|(i, points)| {
+                    let t = (i + 1) as f32 / STEPS as f32;
+                    let strength = (t.min(1. - t) * 6.).min(1.);
+                    crate::motion::distribute(points, [w, h], 0, strength);
+                    crate::motion::distribute(points, [w, h], 1, strength);
+                    crate::motion::distribute(points, [w, h], 0, 0.7 * strength);
+                    crate::motion::repel(points, w, h, 0.32 * strength);
+                });
         }
         Self { keys, colors, w, h }
     }

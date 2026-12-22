@@ -22,7 +22,7 @@ fn ease(x: f32) -> f32 {
 }
 
 // 沿一个轴估计局部累积分布。拥挤区域舒展，稀疏区域收缩，避免直线插值把粒子挤到中心。
-fn distribute(pts: &mut [Point], dims: [usize; 2], axis: usize, strength: f32) {
+pub(crate) fn distribute(pts: &mut [Point], dims: [usize; 2], axis: usize, strength: f32) {
     let n = dims[axis];
     let m = dims[1 - axis];
     if n <= 1 {
@@ -65,7 +65,7 @@ fn distribute(pts: &mut [Point], dims: [usize; 2], axis: usize, strength: f32) {
     }
 }
 // 同一网格及相邻网格的近距离排斥。
-fn repel(pts: &mut [Point], w: usize, h: usize, strength: f32) {
+pub(crate) fn repel(pts: &mut [Point], w: usize, h: usize, strength: f32) {
     let stride = w + 2;
     let mut heads = vec![usize::MAX; (h + 2) * stride];
     let mut next = vec![0; pts.len()];
