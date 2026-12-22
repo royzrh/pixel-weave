@@ -1,7 +1,9 @@
 #![windows_subsystem = "windows"]
 mod engine;
+mod export;
 mod film;
 mod inputs;
+mod media;
 mod motion;
 mod pixels;
 use engine::Mode;
@@ -452,7 +454,7 @@ impl App {
     }
 }
 impl eframe::App for App {
-    fn update(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
+    fn logic(&mut self, ctx: &egui::Context, _: &mut eframe::Frame) {
         self.poll(ctx);
         if self.job.is_none() {
             let (paths, hover, position) = ctx.input_mut(|i| {
@@ -460,8 +462,8 @@ impl eframe::App for App {
                 (
                     files
                         .into_iter()
-                        .map(|f| f.path)
-                        .collect::<Option<Vec<_>>>(),
+                        .map(|f| f.path().to_owned())
+                        .collect::<Vec<_>>(),
                     !i.raw.hovered_files.is_empty(),
                     i.pointer.latest_pos(),
                 )
@@ -477,20 +479,11 @@ impl eframe::App for App {
                     None
                 };
             }
-            match paths {
-                Some(v) if !v.is_empty() => {
-                    let slot = self.drop_source.take();
-                    self.dropped(ctx, v, slot)
-                }
-                None => {
-                    self.note = tr(
-                        "请拖入本地图片文件",
-                        "Drop an image file from your computer.",
-                    )
-                    .into()
-                }
-                _ if !hover => self.drop_source = None,
-                _ => {}
+            if !paths.is_empty() {
+                let slot = self.drop_source.take();
+                self.dropped(ctx, paths, slot);
+            } else if !hover {
+                self.drop_source = None;
             }
             if ctx.input(|i| i.key_pressed(Key::Space)) {
                 self.toggle()
@@ -512,9 +505,12 @@ impl eframe::App for App {
                 ctx.request_repaint();
             }
         }
+    }
+    fn ui(&mut self, root: &mut Ui, _: &mut eframe::Frame) {
+        let ctx = root.ctx().clone();
         CentralPanel::default()
             .frame(Frame::NONE.fill(Color32::WHITE))
-            .show(ctx, |ui| self.panel(ui, ctx));
+            .show(root, |ui| self.panel(ui, &ctx));
     }
 }
 
@@ -533,11 +529,11 @@ mod interaction {
             events,
             ..Default::default()
         };
-        let _ = ctx.run(input, |ctx| {
+        let _ = ctx.run_ui(input, |root| {
             app.poll(ctx);
             CentralPanel::default()
                 .frame(Frame::NONE.fill(Color32::WHITE))
-                .show(ctx, |ui| app.panel(ui, ctx));
+                .show(root, |ui| app.panel(ui, ctx));
         });
     }
     fn click(app: &mut App, ctx: &Context, x: f32, y: f32) {

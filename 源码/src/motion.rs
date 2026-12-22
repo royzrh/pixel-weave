@@ -1,15 +1,8 @@
 //! 预计算粒子轨迹。窗口与导出共用同一时间坐标，拖到任意位置都会得到同一帧。
-use crate::tr;
+
 use crate::{engine::Mode, pixels, scale};
 use image::RgbImage;
 use rayon::prelude::*;
-use std::{
-    io::Write,
-    os::windows::process::CommandExt,
-    path::Path,
-    process::{Command, Stdio},
-};
-
 const KEYS: usize = 64;
 type Point = [f32; 2];
 pub enum Motion {
@@ -273,81 +266,6 @@ impl Motion {
         match self {
             Self::Film(f) => f.frame(t),
             Self::Classic(m) => m.frame(t),
-        }
-    }
-    pub fn export(&self, path: &Path, seconds: u32, fps: u32) -> Result<(), String> {
-        let first = self.frame(0.);
-        let (w, h) = first.dimensions();
-        let size = format!("{w}x{h}");
-        let mut child = Command::new("ffmpeg.exe")
-            .creation_flags(0x08000000)
-            .args([
-                "-v",
-                "error",
-                "-y",
-                "-f",
-                "rawvideo",
-                "-pix_fmt",
-                "rgb24",
-                "-s",
-                &size,
-                "-r",
-                &fps.to_string(),
-                "-i",
-                "pipe:0",
-                "-vf",
-                "pad=ceil(iw/2)*2:ceil(ih/2)*2",
-                "-c:v",
-                "libx264",
-                "-preset",
-                "veryfast",
-                "-crf",
-                "17",
-                "-pix_fmt",
-                "yuv420p",
-                "-movflags",
-                "+faststart",
-            ])
-            .arg(path)
-            .stdin(Stdio::piped())
-            .stderr(Stdio::null())
-            .spawn()
-            .map_err(|_| {
-                tr(
-                    "未找到 FFmpeg，无法导出动画",
-                    "Could not start FFmpeg. Check that ffmpeg.exe is on PATH.",
-                )
-            })?;
-        let mut stream = child.stdin.take().unwrap();
-        let mut complete = true;
-        // 片头、片尾复用静帧，运动段按输出帧率逐帧采样轨迹。
-        let lead = fps * 2 / 5;
-        let moving = fps * seconds;
-        let last = self.frame(1.);
-        for i in 0..moving + fps {
-            let frame;
-            let image = if i <= lead {
-                &first
-            } else if i >= lead + moving {
-                &last
-            } else {
-                frame = self.frame((i - lead) as f32 / moving as f32);
-                &frame
-            };
-            if stream.write_all(image.as_raw()).is_err() {
-                complete = false;
-                break;
-            }
-        }
-        drop(stream);
-        if child.wait().is_ok_and(|s| s.success()) && complete {
-            Ok(())
-        } else {
-            Err(tr(
-                "视频编码失败，请检查保存位置和 FFmpeg",
-                "Encoding failed. Check the output folder and FFmpeg installation.",
-            )
-            .into())
         }
     }
 }

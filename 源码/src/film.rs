@@ -173,8 +173,8 @@ impl Film {
         img
     }
     pub fn preview(&self, t: f32) -> ColorImage {
-        let mut img = ColorImage::new([self.w * SCALE, self.h * SCALE], Color32::TRANSPARENT);
-        self.render(t, &mut img.pixels, |[r, g, b]| Color32::from_rgb(r, g, b));
+        let mut img = ColorImage::filled([self.w * SCALE, self.h * SCALE], Color32::TRANSPARENT);
+        self.render(t, img.pixels_mut(), |[r, g, b]| Color32::from_rgb(r, g, b));
         img
     }
     fn render<P: Send>(&self, t: f32, pixels: &mut [P], color: impl Fn([u8; 3]) -> P + Sync) {
@@ -280,8 +280,11 @@ fn preview_matches_export() {
         for t in [0., 0.24, 0.5, 0.99, 1.] {
             let rgb = film.frame(t);
             let preview = film.preview(t);
-            assert_eq!(preview.size, [rgb.width() as usize, rgb.height() as usize]);
-            assert!(preview.pixels.iter().zip(rgb.pixels()).all(|(p, rgb)| {
+            assert_eq!(
+                preview.resolution(),
+                [rgb.width() as usize, rgb.height() as usize]
+            );
+            assert!(preview.pixels().iter().zip(rgb.pixels()).all(|(p, rgb)| {
                 let [r, g, b] = rgb.0;
                 *p == Color32::from_rgb(r, g, b)
             }));

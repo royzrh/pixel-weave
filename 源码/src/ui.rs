@@ -33,7 +33,7 @@ fn box_fill(p: &Painter, r: Rect, fill: Color32, b: Color32) {
 fn hit(ui: &Ui, r: Rect, id: &str, active: bool) -> Response {
     ui.interact(
         r,
-        ui.id().with(id),
+        ui.scope_id().with(id),
         if active {
             Sense::click()
         } else {
@@ -74,7 +74,7 @@ fn button(ui: &Ui, r: Rect, title: &str, fill: Color32, enabled: bool) -> bool {
     enabled && res.clicked()
 }
 fn photo(p: &Painter, r: Rect, t: &TextureHandle) {
-    let s = t.size_vec2();
+    let s = t.resolution_vec2();
     let d = (r.width() / s.x).min(r.height() / s.y);
     p.image(
         t.id(),
@@ -639,7 +639,7 @@ impl App {
         }
         let slider = area(split + 110., y - 12., w - split - 193., 24.);
         let drag = ui
-            .interact(slider, ui.id().with("time"), Sense::click_and_drag())
+            .interact(slider, ui.scope_id().with("time"), Sense::click_and_drag())
             .on_hover_cursor(CursorIcon::PointingHand);
         if active && let Some(pt) = drag.interact_pointer_pos() {
             self.playing = false;

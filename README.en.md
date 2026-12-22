@@ -6,9 +6,9 @@ Pixel Weave is a Windows desktop app built with Rust and egui. Use the colors of
 
 ## Run from source
 
-The repository contains the source code and icons. Install stable Rust with support for the 2024 edition, Cargo, and the Windows build tools for your toolchain.
+The repository contains the source code and icons. Install stable Rust 1.95 or later and Cargo. The build uses Windows SDK or MinGW-w64 headers to compile `src/media.c`, which calls the Windows video encoder.
 
-- **MSVC** requires Visual Studio C++ Build Tools and the Windows SDK. Build in a developer shell where `rc.exe` is available.
+- **MSVC** requires Visual Studio C++ Build Tools and the Windows SDK. Build in a developer shell where both `cl.exe` and `rc.exe` are available.
 - **GNU** requires MinGW-w64 with `gcc` and `windres` on your `PATH`.
 
 Open PowerShell in the repository root and run the English version.
@@ -42,5 +42,7 @@ Pixel Weave accepts PNG, JPG, JPEG, WebP, BMP, and GIF files. Each image can be 
 ## Save and export
 
 - **Save PNG** saves the final result. The left panel also lets you save the pixel grid, the initial Hilbert palette, or the shuffled image, depending on the mode.
-- **Export MP4** requires FFmpeg with `libx264` support. Add the folder containing `ffmpeg.exe` to your `PATH` and restart the app. Preview and PNG export work without FFmpeg.
+- **Export MP4** tries the Windows Media Foundation H.264 encoder first. If Windows supports your frame size and rate, you can export without installing FFmpeg.
+- If media components are missing or the encoder rejects a setting, such as a very narrow frame, Pixel Weave tries FFmpeg with `libx264` at the selected frame rate. To enable this fallback, add the folder containing `ffmpeg.exe` to your `PATH` and restart the app. Preview and PNG export work even if neither encoder is available.
+- Odd frame dimensions are padded with one black column on the right or one black row at the bottom. Quality, file size and encoding time can vary by encoder. Leave room for a temporary video in the destination folder. The app replaces an existing video only after export succeeds.
 - Choose a transition of 5, 8, 12, or 16 seconds and an export rate of 60 or 120 fps. The video holds the opening and closing frames for one extra second in total, so an 8-second transition produces a 9-second video.
