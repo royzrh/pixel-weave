@@ -1,0 +1,2 @@
+b9028cafc2ba2e8bc22de9d3fbfa18f7361d3e14a430d5505b5ddd720a552060  Pixel-Weave-v1.0.0-windows-x64-zh-CN.zip
+e9f56ff1a9dc4edba547f9cef8b481c365a73547ede5d37a37b693a3c27818a1  Pixel-Weave-v1.0.0-windows-x64-en.zip
