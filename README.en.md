@@ -1,63 +1,146 @@
 # Pixel Weave
 
+<img src="源码/assets/pixel-weave.png" alt="Pixel Weave" width="64">
+
+A cross-platform desktop tool for pixel rearrangement and animation, built with Rust and egui. It supports Windows and macOS and processes images locally.
+
 [简体中文](README.md) · English
 
-Pixel Weave is a Windows and macOS desktop app built with Rust and egui. Use the colors of one photo to recreate the shapes in another, or watch scattered pixels find their way back into place. The app processes images locally and saves the result as a PNG or the animation as an MP4.
+## Features
 
-## Run from source
+| Mode | Description |
+| --- | --- |
+| Pair | Rearrange the source image's pixels to recreate a target pattern. The target is center-cropped to the source aspect ratio; the images can be swapped. |
+| Palette | Rearrange colors laid out along a Hilbert curve. Supports square canvases of 128, 512, 1024 and 4096 pixels per side. At 4096, each of the 16,777,216 possible 24-bit RGB colors appears exactly once. |
+| Shuffle | Scatter and restore image pixels while preserving the aspect ratio, with a maximum long edge of 4096 pixels. |
+
+- Animation preview, timeline control and target-image comparison.
+- PNG still-image and H.264 MP4 animation export.
+- Chinese and English interfaces selected at build time.
+
+## Installation and platform support
+
+| Platform | Build environment | Video encoder |
+| --- | --- | --- |
+| Windows | MSVC or MinGW-w64 | Media Foundation |
+| macOS | Apple Silicon (verified); Intel (source build, pending runtime verification) | AVFoundation |
+
+A prebuilt Apple Silicon version for macOS 12 or later is available from the [macOS release](https://github.com/royzrh/pixel-weave/releases/tag/v1.0.0-macos). Extract the ZIP and open the app. The app is ad-hoc signed; macOS may require first-launch approval in Privacy & Security settings.
+
+## Quick start
+
+1. Select **Shuffle** and drop a photo into the window, or select another mode and import the required images.
+2. Press Space to play or pause the animation.
+3. Drag the timeline to inspect an intermediate frame. Hold the preview to compare it with the target.
+4. Save a PNG or export the animation as an MP4.
+
+| Action | Windows | macOS |
+| --- | --- | --- |
+| Open target image | Ctrl+O | Cmd+O |
+| Open source image | Ctrl+Shift+O | Cmd+Shift+O |
+| Play/pause | Space | Space |
+
+### Input and output specifications
+
+| Item | Specification |
+| --- | --- |
+| Input formats | PNG, JPG, JPEG, WebP, BMP, GIF |
+| Input limits | 64 MiB, 64 million pixels, 32,768 pixels per side |
+| Transparency | Composited over white |
+| Still images | PNG (final result, pixel grid, initial Hilbert palette or shuffled image) |
+| Animation | H.264 MP4, 60 or 120 fps |
+| Transition duration | 5, 8, 12 or 16 seconds, plus one second of opening and closing still frames combined |
+
+## Build from source
+
+### Prerequisites
+
+- Stable Rust 1.95 or later, including Cargo.
+- Windows MSVC: Visual Studio C++ Build Tools and Windows SDK, with `cl.exe` and `rc.exe` available in a developer shell.
+- Windows GNU: MinGW-w64, with `gcc` and `windres` on `PATH`.
+- macOS: Xcode Command Line Tools (install with `xcode-select --install`).
 
 ### Windows
 
-The repository contains the source code and icons. Install stable Rust 1.95 or later and Cargo. The build uses Windows SDK or MinGW-w64 headers to compile `src/media.c`, which calls the Windows video encoder.
-
-- **MSVC** requires Visual Studio C++ Build Tools and the Windows SDK. Build in a developer shell where both `cl.exe` and `rc.exe` are available.
-- **GNU** requires MinGW-w64 with `gcc` and `windres` on your `PATH`.
-
-Open PowerShell in the repository root and run the English version.
+Open PowerShell in the repository root:
 
 ```powershell
 Set-Location .\源码
 $env:CARGO_TARGET_DIR = Join-Path $env:TEMP 'pixel-weave-target'
-cargo run --release --locked --features english
+cargo build --release --locked
+cargo run --release --locked
 ```
 
-For the Chinese version, run `cargo run --release --locked` in the same directory. Cargo selects the language at build time. Both versions share the same source code and output filename.
-
-The commands above put build files in the temporary directory because some MinGW tools have trouble with non-ASCII paths. If your temporary directory contains non-ASCII characters, set `CARGO_TARGET_DIR` to a writable ASCII-only path.
-
-To build without launching the app, run `cargo build --release --locked --features english`. The executable is at `$env:CARGO_TARGET_DIR\release\pixel-weave.exe`. Run `cargo test --release --locked --features english` to test the English build. Omit `--features english` from either command for Chinese.
+The executable is at `$env:CARGO_TARGET_DIR\release\pixel-weave.exe`. An ASCII-only build directory avoids path compatibility problems with some MinGW tools.
 
 ### macOS
 
-Install the Command Line Tools (`xcode-select --install`) and Rust 1.95 or later. From the repository root, run:
+From the repository root:
 
 ```sh
 cd 源码
-cargo run --release --locked --features english
+cargo build --release --locked
+cargo run --release --locked
 ```
 
-Omit `--features english` for Chinese. From the repository root, run `scripts/package-macos.sh en` or `scripts/package-macos.sh zh` to create a ZIP containing a `.app` in `dist/`. The script builds for the host architecture by default; it also accepts `aarch64-apple-darwin` or `x86_64-apple-darwin` if the corresponding Rust target is installed. The app is ad-hoc signed. After downloading it, macOS may require permission to open it in Privacy & Security settings.
+The executable is at `源码/target/release/pixel-weave`. To create distributable app bundles, run the following from the repository root:
 
-## Try it
+```sh
+./scripts/package-macos.sh zh
+./scripts/package-macos.sh en
+```
 
-Select **Shuffle**, drop a photo into the window, and press Space to play or pause. Drag the timeline to inspect a frame. Press and hold the preview to compare it with the target.
+The script defaults to the host architecture and accepts `aarch64-apple-darwin` or `x86_64-apple-darwin` as a second argument if the corresponding Rust target is installed. ZIP packages are generated in `dist/`.
 
-| Mode | How it works |
-| --- | --- |
-| Pair | Drop two images together. The first supplies the pixels and the second sets the pattern. Pixel Weave center-crops the target to match the source aspect ratio. Click **Swap** to reverse their roles. |
-| Palette | Choose a target image and rearrange a palette laid out along a Hilbert curve. Pick a square canvas of 128, 512, 1024, or 4096 pixels per side. At 4096, the result uses each of the 16,777,216 possible 24-bit RGB colors exactly once. |
-| Shuffle | Scatter the pixels of one image and return them to their original positions. The image keeps its aspect ratio, with a maximum of 4096 pixels on the longer side. |
+### Language and tests
 
-Press `Ctrl+O` (`Cmd+O` on macOS) to choose a target image. In Pair mode, press `Ctrl+Shift+O` (`Cmd+Shift+O` on macOS) to choose the source.
+From the `源码/` directory:
 
-Pixel Weave accepts PNG, JPG, JPEG, WebP, BMP, and GIF files. Each image can be up to 64 MiB and 64 million pixels, with a maximum of 32,768 pixels on either side. Transparent areas are composited over white.
+```sh
+cargo build --release --locked --features english
+cargo test --release --locked
+cargo test --release --locked --features english
+```
 
-## Save and export
+Chinese is the default interface. Enable the `english` feature for English. Both versions share the same source code and executable name.
 
-- **Default save folder** applies to all PNG images and MP4 videos. If you previously set an MP4 folder, the app keeps it. Otherwise, click **Set folder** at the top or choose a folder when prompted on your first save. Click **Change** to update it. Both language versions share this setting across restarts.
-- In **Save As**, you can change the file name or choose a different folder for a single file. Click **Open folder** after saving to find the file. If the default folder is unavailable, the app prompts you to select another one.
-- **Save PNG** saves the final result. The left panel also lets you save the pixel grid, the initial Hilbert palette, or the shuffled image, depending on the mode.
-- **Export MP4** tries Media Foundation on Windows or AVFoundation on macOS for H.264 encoding. If the system supports your frame size and rate, you can export without installing FFmpeg.
-- If media components are missing or the encoder rejects a setting, such as a very narrow frame, Pixel Weave tries FFmpeg with `libx264` at the selected frame rate. To enable this fallback, add the folder containing `ffmpeg.exe` to your `PATH` and restart the app. On macOS, install FFmpeg via `brew install ffmpeg`; the app searches common Homebrew paths and `PATH`. Preview and PNG export work even if neither encoder is available.
-- Odd frame dimensions are padded with one black column on the right or one black row at the bottom. Quality, file size and encoding time can vary by encoder. Leave room for a temporary video in the destination folder. The app replaces an existing video only after export succeeds.
-- Choose a transition of 5, 8, 12, or 16 seconds and an export rate of 60 or 120 fps. The video holds the opening and closing frames for one extra second in total, so an 8-second transition produces a 9-second video.
+## Export and settings
+
+The default save folder applies to PNG images and MP4 videos and is shared by both language versions. Set it from the top bar or when prompted on the first save; an existing MP4 folder preference is retained. Use **Save As** to override the filename or destination for a single export. If the default folder becomes unavailable, the app prompts for a new location. Click **Open folder** to locate a completed export.
+
+The native platform encoder is used first. If system media components or the requested frame size or rate are unsupported, the app tries FFmpeg with `libx264`.
+
+- Windows: add the folder containing `ffmpeg.exe` to `PATH` and restart the app.
+- macOS: install FFmpeg with `brew install ffmpeg`; the app searches common Homebrew paths and `PATH`.
+
+Odd video dimensions are padded by one black column on the right or one black row at the bottom. Exports use a temporary file and replace an existing video after successful encoding; leave free space in the destination. Preview and PNG export remain available if both video encoders are unavailable.
+
+## Project structure
+
+```text
+.
+├── README.md
+├── README.en.md
+├── scripts/
+│   └── package-macos.sh
+└── 源码/
+    ├── Cargo.toml
+    ├── Cargo.lock
+    ├── build.rs
+    ├── assets/
+    └── src/
+        ├── main.rs, ui.rs          # Application state and UI
+        ├── engine.rs, inputs.rs    # Image pipeline and input validation
+        ├── pixels.rs, scale.rs     # Pixel permutation and resampling
+        ├── film.rs, motion.rs      # Pixel matching and motion paths
+        ├── export.rs, media.rs     # Export and encoder interface
+        ├── media.c                # Windows Media Foundation
+        ├── media_macos.m          # macOS AVFoundation
+        └── settings.rs            # Save-folder preferences
+```
+
+Core image operations use `image` and `rayon`, the interface uses `eframe/egui`, and file dialogs use `rfd`. Preview and export share animation paths and timeline coordinates.
+
+## Contributing
+
+Issues and pull requests are welcome. Include your operating system, build architecture, steps to reproduce and relevant errors when reporting a problem. Run the relevant tests after making code changes.
