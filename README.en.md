@@ -41,6 +41,8 @@ Pixel Weave accepts PNG, JPG, JPEG, WebP, BMP, and GIF files. Each image can be 
 
 ## Save and export
 
+- **Default save folder** applies to all PNG images and MP4 videos. If you previously set an MP4 folder, the app keeps it. Otherwise, click **Set folder** at the top or choose a folder when prompted on your first save. Click **Change** to update it. Both language versions share this setting across restarts.
+- In **Save As**, you can change the file name or choose a different folder for a single file. Click **Open folder** after saving to find the file. If the default folder is unavailable, the app prompts you to select another one.
 - **Save PNG** saves the final result. The left panel also lets you save the pixel grid, the initial Hilbert palette, or the shuffled image, depending on the mode.
 - **Export MP4** tries the Windows Media Foundation H.264 encoder first. If Windows supports your frame size and rate, you can export without installing FFmpeg.
 - If media components are missing or the encoder rejects a setting, such as a very narrow frame, Pixel Weave tries FFmpeg with `libx264` at the selected frame rate. To enable this fallback, add the folder containing `ffmpeg.exe` to your `PATH` and restart the app. Preview and PNG export work even if neither encoder is available.

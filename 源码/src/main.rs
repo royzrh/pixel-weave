@@ -8,6 +8,7 @@ mod motion;
 mod pixels;
 use engine::Mode;
 mod scale;
+mod settings;
 mod ui;
 
 use eframe::egui::{self, *};
@@ -131,7 +132,7 @@ impl Setup {
 }
 enum Done {
     Ready(Setup, Option<engine::Work>),
-    Saved,
+    Saved(PathBuf),
 }
 type Job = Receiver<Result<Done, String>>;
 struct App {
@@ -150,6 +151,8 @@ struct App {
     seed: u32,
     seconds: u32,
     export_fps: u32,
+    save_folder: Option<PathBuf>,
+    saved_file: Option<PathBuf>,
     drop_source: Option<bool>,
 }
 impl App {
@@ -203,6 +206,10 @@ impl App {
             seed: 783,
             seconds: 8,
             export_fps: 120,
+            save_folder: settings::save_folder_file()
+                .as_deref()
+                .and_then(settings::load_folder),
+            saved_file: None,
             drop_source: None,
         };
         #[cfg(test)]
@@ -315,6 +322,41 @@ impl App {
             self.files(ctx, vec![p], source)
         }
     }
+    fn choose_save_folder(&mut self) -> bool {
+        let mut dialog = rfd::FileDialog::new().set_title(tr(
+            "请设置 PNG 和 MP4 的默认保存位置",
+            "Set the default folder for PNG and MP4",
+        ));
+        if let Some(folder) = &self.save_folder {
+            if folder.is_dir() {
+                dialog = dialog.set_directory(folder);
+            } else {
+                self.save_folder = None;
+            }
+        }
+        let Some(folder) = dialog.pick_folder() else {
+            return false;
+        };
+        let saved = settings::save_folder_file()
+            .is_some_and(|file| settings::save_folder(&file, &folder).is_ok());
+        if !saved {
+            self.note = tr(
+                "无法保存默认地址，请检查目录和写入权限",
+                "Cannot save the default folder. Check the path and permissions.",
+            )
+            .into();
+            return false;
+        }
+        self.save_folder = Some(folder);
+        self.note.clear();
+        true
+    }
+    fn save_dialog(&mut self) -> Option<rfd::FileDialog> {
+        if !self.save_folder.as_ref().is_some_and(|p| p.is_dir()) && !self.choose_save_folder() {
+            return None;
+        }
+        Some(rfd::FileDialog::new().set_directory(self.save_folder.as_ref()?))
+    }
     fn save(&mut self, ctx: &Context, kind: u8) {
         if self.job.is_some() {
             return;
@@ -322,7 +364,14 @@ impl App {
         let Some(work) = self.work.clone() else {
             return;
         };
-        let ext = if kind == 2 { "mp4" } else { "png" };
+        let Some(dialog) = self.save_dialog() else {
+            return;
+        };
+        let (ext, title) = if kind == 2 {
+            ("mp4", tr("导出 MP4", "Export MP4"))
+        } else {
+            ("png", tr("保存 PNG", "Save PNG"))
+        };
         let base = match kind {
             1 if self.cfg.mode == Mode::Pair => tr("像素底图", "pixel-grid"),
             1 if self.cfg.mode == Mode::Palette => tr("希尔伯特起始图", "hilbert-palette"),
@@ -332,7 +381,8 @@ impl App {
             _ if self.cfg.mode == Mode::Pair => tr("双图重排", "two-images"),
             _ => tr("彩色拼图", "Palette"),
         };
-        let Some(path) = rfd::FileDialog::new()
+        let Some(path) = dialog
+            .set_title(title)
             .set_file_name(format!("{base}.{ext}"))
             .add_filter(ext, &[ext])
             .save_file()
@@ -380,7 +430,7 @@ impl App {
                     .to_string()
                 })
             };
-            let _ = tx.send(r.map(|_| Done::Saved));
+            let _ = tx.send(r.map(|_| Done::Saved(path)));
             ctx.request_repaint();
         });
     }
@@ -389,6 +439,7 @@ impl App {
         use std::sync::mpsc::TryRecvError;
         match rx.try_recv() {
             Ok(Ok(Done::Ready(cfg, work))) => {
+                self.saved_file = None;
                 self.cfg = cfg;
                 self.work = work.map(Arc::new);
                 self.goal_tex = self.cfg.goal().map(|p| texture(ctx, &p.pixels, 512));
@@ -404,7 +455,11 @@ impl App {
                 self.tick = Instant::now();
                 self.note.clear();
             }
-            Ok(Ok(Done::Saved)) => self.note = tr("已保存", "Saved").into(),
+            Ok(Ok(Done::Saved(path))) => {
+                // A one-off Save As destination never changes the user's default.
+                self.saved_file = Some(path);
+                self.note.clear();
+            }
             Ok(Err(msg)) => self.note = msg,
             Err(TryRecvError::Disconnected) => {
                 self.note = tr(
@@ -561,6 +616,33 @@ mod interaction {
         }
         render(app, ctx, vec![]);
     }
+    #[test]
+    fn save_as_keeps_the_explicit_default_folder() {
+        let ctx = Context::default();
+        let mut app = App::new(&ctx);
+        let finish = |app: &mut App, result| {
+            let (tx, rx) = channel();
+            app.job = Some(rx);
+            tx.send(result).unwrap();
+            app.poll(&ctx);
+        };
+        let chosen = PathBuf::from(r"D:\视频");
+        app.save_folder = Some(chosen.clone());
+        finish(&mut app, Err("disk full".into()));
+        assert_eq!(app.save_folder.as_ref(), Some(&chosen));
+        assert!(app.saved_file.is_none());
+
+        let actual = PathBuf::from(r"D:\自选目录\另存为 01.mp4");
+        finish(&mut app, Ok(Done::Saved(actual.clone())));
+        assert_eq!(app.save_folder.as_ref(), Some(&chosen));
+        assert_eq!(app.saved_file.as_ref(), Some(&actual));
+        assert!(app.note.is_empty());
+        let png = PathBuf::from(r"D:\图片\另存为 02.png");
+        finish(&mut app, Ok(Done::Saved(png.clone())));
+        assert_eq!(app.saved_file.as_ref(), Some(&png));
+        assert_eq!(app.save_folder.as_ref(), Some(&chosen));
+    }
+
     #[test]
     fn export_rate_is_independent_of_playback() {
         let ctx = Context::default();

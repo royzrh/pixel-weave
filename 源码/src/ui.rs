@@ -24,6 +24,14 @@ fn label(p: &Painter, x: f32, y: f32, s: impl ToString, size: f32, c: Color32) {
         c,
     );
 }
+fn path_label(ui: &Ui, rect: Rect, id: &str, value: &str) {
+    let mut job = text::LayoutJob::simple_singleline(value.into(), FontId::proportional(13.), INK);
+    job.wrap = text::TextWrapping::truncate_at_width(rect.width());
+    let galley = ui.painter().layout_job(job);
+    let pos = pos2(rect.left(), rect.center().y - galley.size().y * 0.5);
+    ui.painter().with_clip_rect(rect).galley(pos, galley, INK);
+    hit(ui, rect, id, false).on_hover_text(value);
+}
 fn line(p: &Painter, x: f32, y: f32, x2: f32, y2: f32) {
     p.line_segment([pos2(x, y), pos2(x2, y2)], Stroke::new(1_f32, BORDER));
 }
@@ -96,6 +104,47 @@ impl App {
         label(&p, 66., 34., tr("像素重排", "Pixel Weave"), 22., INK);
         #[cfg(not(feature = "english"))]
         label(&p, 174., 36., "PIXEL WEAVE", 12., DIM);
+        line(&p, split, 16., split, 54.);
+        label(
+            &p,
+            split + 21.,
+            23.,
+            tr("默认保存位置", "Default save folder"),
+            12.,
+            DIM,
+        );
+        let folder_action = if let Some(folder) = &self.save_folder {
+            path_label(
+                ui,
+                area(split + 21., 33., w - split - 384., 25.),
+                "save-folder",
+                &folder.to_string_lossy(),
+            );
+            tr("更改", "Change")
+        } else {
+            label(
+                &p,
+                split + 21.,
+                45.,
+                tr("请先设置保存地址", "Set a save folder"),
+                13.,
+                RED,
+            );
+            tr("设置", "Set folder")
+        };
+        if button(
+            ui,
+            area(w - 349., 16., 80., 38.),
+            folder_action,
+            if active && self.save_folder.is_none() {
+                RED
+            } else {
+                WHITE
+            },
+            active,
+        ) {
+            self.choose_save_folder();
+        }
         if button(
             ui,
             area(w - 257., 16., 112., 38.),
@@ -653,6 +702,34 @@ impl App {
         );
         p.circle_filled(pos2(slider.left() + slider.width() * self.t, y), 6., RED);
         label(&p, w - 63., y, format!("{:.0}%", self.t * 100.), 14., INK);
+        if self.note.is_empty()
+            && let Some(path) = &self.saved_file
+        {
+            let y = bottom + 59.;
+            label(&p, split + 21., y, tr("已保存", "Saved"), 12.5, RED);
+            path_label(
+                ui,
+                area(split + 85., y - 12., w - split - 227., 24.),
+                "saved-file",
+                &path.to_string_lossy(),
+            );
+            if button(
+                ui,
+                area(w - 130., y - 14., 107., 28.),
+                tr("打开文件夹", "Open folder"),
+                WHITE,
+                active,
+            ) && let Some(folder) = path.parent()
+                && (!folder.is_dir()
+                    || std::process::Command::new("explorer.exe")
+                        .arg(folder)
+                        .spawn()
+                        .is_err())
+            {
+                self.note = tr("无法打开保存文件夹", "Could not open the export folder.").into();
+            }
+            return;
+        }
         let dimensions = format!(
             "{} × {}  PNG",
             self.work.as_ref().unwrap().result.width(),
