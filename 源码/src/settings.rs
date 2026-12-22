@@ -5,9 +5,12 @@ use std::{
 
 // Keep the original filename so existing MP4 preferences also apply to PNG.
 pub fn save_folder_file() -> Option<PathBuf> {
-    std::env::var_os("LOCALAPPDATA")
-        .map(PathBuf::from)
-        .filter(|base| base.is_absolute())
+    #[cfg(target_os = "windows")]
+    let base = std::env::var_os("LOCALAPPDATA").map(PathBuf::from);
+    #[cfg(target_os = "macos")]
+    let base = std::env::var_os("HOME")
+        .map(|home| PathBuf::from(home).join("Library/Application Support"));
+    base.filter(|base| base.is_absolute())
         .map(|base| base.join("PixelWeave").join("mp4-folder.txt"))
 }
 

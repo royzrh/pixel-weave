@@ -3,11 +3,34 @@ use image::RgbImage;
 use std::{
     fs,
     io::{self, Write},
-    os::windows::process::CommandExt,
     path::{Path, PathBuf},
     process::{Command, Stdio},
     sync::atomic::{AtomicU64, Ordering},
 };
+
+fn ffmpeg_command() -> Command {
+    #[cfg(target_os = "windows")]
+    {
+        use std::os::windows::process::CommandExt;
+        let mut command = Command::new("ffmpeg.exe");
+        command.creation_flags(0x08000000);
+        command
+    }
+    #[cfg(target_os = "macos")]
+    {
+        // Finder-launched apps may not inherit the shell's Homebrew PATH.
+        for path in [
+            "/opt/homebrew/bin/ffmpeg",
+            "/usr/local/bin/ffmpeg",
+            "/opt/local/bin/ffmpeg",
+        ] {
+            if Path::new(path).is_file() {
+                return Command::new(path);
+            }
+        }
+        Command::new("ffmpeg")
+    }
+}
 
 // Both encoders write a sibling file. Publish only after the container is
 // finalized, even when replacing a previously saved animation.
@@ -78,8 +101,8 @@ impl Movie<'_> {
 
     fn ffmpeg(&self, path: &Path) -> Result<(), String> {
         let (w, h) = self.first.dimensions();
-        let mut child = Command::new("ffmpeg.exe")
-            .creation_flags(0x08000000)
+        let mut command = ffmpeg_command();
+        let mut child = command
             .args([
                 "-v",
                 "error",
@@ -166,7 +189,7 @@ fn save(
             return Err(error.into());
         }
         #[cfg(test)]
-        eprintln!("Media Foundation failed ({hr:#x}), trying FFmpeg");
+        eprintln!("Native video encoder failed ({hr:#x}), trying FFmpeg");
         fallback(&temp.0)?;
     }
     fs::rename(&temp.0, path).map_err(|_| error.into())
