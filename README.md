@@ -1,17 +1,17 @@
-# 像素重排 · Pixel Weave
+# 像素重排 Pixel Weave
 
 <img src="源码/assets/pixel-weave.png" alt="Pixel Weave" width="64">
 
 基于 Rust 和 egui 的跨平台桌面图像重排与动画生成工具。支持 Windows 和 macOS，所有图像处理均在本地完成。
 
-简体中文 · [English](README.en.md)
+简体中文 | [English](README.en.md)
 
 ## 功能特性
 
 | 模式 | 说明 |
 | --- | --- |
 | 双图转换 | 使用来源图的像素重建目标图案，目标图居中裁切以适配来源图的比例，支持交换两张图。 |
-| 彩色拼图 | 将沿希尔伯特曲线排列的色块重排为目标图案。支持128、512、1024和4096像素的正方形画布；4096档包含全部16,777,216种24位RGB颜色，各出现一次。 |
+| 色板重排 | 将沿希尔伯特曲线排列的色块重排为目标图案。支持128、512、1024和4096像素的正方形画布；4096档包含全部16,777,216种24位RGB颜色，各出现一次。 |
 | 打乱还原 | 将图像像素打乱后逐个还原，保持宽高比，长边最多4096像素。 |
 
 - 实时动画预览、进度控制和目标图对照。
@@ -25,7 +25,9 @@
 | Windows | MSVC或MinGW-w64 | Media Foundation |
 | macOS | Apple Silicon（已验证）；Intel（可从源码构建，尚未实机验证） | AVFoundation |
 
-macOS 12及以上的Apple Silicon预编译版本可在[macOS Release](https://github.com/royzrh/pixel-weave/releases/tag/v1.0.0-macos)下载。解压ZIP后打开应用。应用采用临时签名，首次打开可能需要在系统设置的“隐私与安全性”中确认。
+macOS 12及以上的Apple Silicon预编译版本可在[macOS Release](https://github.com/royzrh/pixel-weave/releases/tag/v1.0.1-macos)下载。解压ZIP后打开应用。应用采用临时签名，首次打开可能需要在系统设置的“隐私与安全性”中确认。
+
+macOS发布包内嵌小米 MiSans Regular。从源码构建时优先使用系统已安装的 MiSans，也可以将环境变量 `PIXEL_WEAVE_MISANS_FONT` 指向原版 `MiSans-Regular.ttf` 以嵌入字体。[MiSans 官方下载](https://hyperos.mi.com/font/download)
 
 ## 快速开始
 

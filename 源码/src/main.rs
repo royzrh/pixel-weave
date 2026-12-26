@@ -92,7 +92,7 @@ impl Photo {
         }
     }
     fn read(path: &std::path::Path, slot: &str) -> Result<Self, String> {
-        let img = inputs::load(path).map_err(|e| format!("{slot} · {e}"))?;
+        let img = inputs::load(path).map_err(|e| format!("{slot}: {e}"))?;
         let name = path.file_name().unwrap_or_default().to_string_lossy();
         Ok(Self {
             file: Some(path.to_path_buf()),
@@ -185,8 +185,40 @@ impl App {
                 break;
             }
         }
+        #[cfg(target_os = "macos")]
+        let font_dirs = [
+            std::env::var_os("HOME").map(|home| PathBuf::from(home).join("Library/Fonts")),
+            Some(PathBuf::from("/Library/Fonts")),
+        ];
+        #[cfg(target_os = "windows")]
+        let font_dirs = [
+            std::env::var_os("LOCALAPPDATA")
+                .map(|base| PathBuf::from(base).join("Microsoft/Windows/Fonts")),
+            Some(root),
+        ];
+        let embedded = include_bytes!(concat!(env!("OUT_DIR"), "/misans.ttf"));
+        let misans = if embedded.is_empty() {
+            font_dirs.into_iter().flatten().find_map(|dir| {
+                std::fs::read(dir.join("MiSans-Regular.ttf"))
+                    .ok()
+                    .map(FontData::from_owned)
+            })
+        } else {
+            Some(FontData::from_static(embedded))
+        };
+        if let Some(font) = misans {
+            fonts.font_data.insert("MiSans".into(), Arc::new(font));
+            fonts
+                .families
+                .entry(FontFamily::Proportional)
+                .or_default()
+                .insert(0, "MiSans".into());
+        }
         ctx.set_fonts(fonts);
-        ctx.set_visuals(Visuals::light());
+        let mut visuals = Visuals::light();
+        visuals.selection.bg_fill = Color32::from_gray(224);
+        visuals.selection.stroke.color = Color32::from_gray(35);
+        ctx.set_visuals(visuals);
 
         let cfg = Setup {
             source: None,
@@ -392,7 +424,7 @@ impl App {
             2 => tr("重排动画", "pixel-weave"),
             _ if self.cfg.mode == Mode::Shuffle => tr("还原结果", "restored"),
             _ if self.cfg.mode == Mode::Pair => tr("双图重排", "two-images"),
-            _ => tr("彩色拼图", "Palette"),
+            _ => tr("色板重排", "Palette"),
         };
         let Some(path) = dialog
             .set_title(title)
@@ -690,7 +722,7 @@ mod interaction {
         assert_eq!(app.cfg.side, 1024);
         assert_eq!(app.work.as_ref().unwrap().result.dimensions(), (1024, 1024));
         assert!(!app.playing && app.t == 0.);
-        click(&mut app, &ctx, 355., 677.);
+        click(&mut app, &ctx, 355., 671.);
         assert!(app.playing);
         click(&mut app, &ctx, 238., 139.);
         assert!(app.cfg.mode == Mode::Shuffle && !app.playing && app.t == 0.);
@@ -698,7 +730,7 @@ mod interaction {
         app.files(&ctx, vec![img.clone()], false);
         click(&mut app, &ctx, 90., 55.);
         assert!(app.work.is_some());
-        click(&mut app, &ctx, 75., 375.);
+        click(&mut app, &ctx, 75., 306.);
         assert!(!app.playing && app.t == 0.);
         click(&mut app, &ctx, 60., 139.);
         assert!(
