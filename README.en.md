@@ -27,7 +27,7 @@ A cross-platform desktop tool for pixel rearrangement and animation, built with 
 
 A prebuilt Apple Silicon version for macOS 12 or later is available from the [macOS release](https://github.com/royzrh/pixel-weave/releases/tag/v1.0.1-macos). Extract the ZIP and open the app. The app is ad-hoc signed; macOS may require first-launch approval in Privacy & Security settings.
 
-The interface uses MiSans Regular when installed, with a default font fallback. Install the font from Xiaomi and restart the app. [Official MiSans download](https://hyperos.mi.com/font/en/download/)
+The macOS release embeds MiSans Regular by Xiaomi. Source builds use installed MiSans when available. Set `PIXEL_WEAVE_MISANS_FONT` to the original `MiSans-Regular.ttf` file to embed it in a source build. [Official MiSans download](https://hyperos.mi.com/font/en/download/)
 
 ## Quick start
 

@@ -39,6 +39,9 @@ for size in 16 32 128 256 512; do
     sips -z "$double" "$double" "$stage/icon.png" --out "$stage/icon.iconset/icon_${size}x${size}@2x.png" >/dev/null
 done
 iconutil -c icns "$stage/icon.iconset" -o "$app/Contents/Resources/pixel-weave.icns"
+if [[ -n "${PIXEL_WEAVE_MISANS_FONT:-}" ]]; then
+    cp "$root/源码/assets/MiSans-NOTICE.txt" "$app/Contents/Resources/MiSans-NOTICE.txt"
+fi
 cat > "$app/Contents/Info.plist" <<PLIST
 <?xml version="1.0" encoding="UTF-8"?>
 <!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
@@ -53,6 +56,7 @@ cat > "$app/Contents/Info.plist" <<PLIST
     <key>CFBundleVersion</key><string>$version</string>
     <key>LSMinimumSystemVersion</key><string>$MACOSX_DEPLOYMENT_TARGET</string>
     <key>NSHighResolutionCapable</key><true/>
+    <key>NSHumanReadableCopyright</key><string>Uses MiSans by Xiaomi.</string>
 </dict></plist>
 PLIST
 plutil -lint "$app/Contents/Info.plist"

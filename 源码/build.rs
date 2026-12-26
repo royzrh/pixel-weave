@@ -1,6 +1,16 @@
 use std::{env, path::PathBuf, process::Command};
 
 fn main() {
+    println!("cargo:rerun-if-env-changed=PIXEL_WEAVE_MISANS_FONT");
+    let font = PathBuf::from(env::var_os("OUT_DIR").unwrap()).join("misans.ttf");
+    if let Some(source) = env::var_os("PIXEL_WEAVE_MISANS_FONT") {
+        let source = PathBuf::from(source);
+        println!("cargo:rerun-if-changed={}", source.display());
+        std::fs::copy(source, &font).expect("Cannot embed the MiSans font");
+    } else {
+        std::fs::write(&font, []).expect("Cannot create the font placeholder");
+    }
+
     println!("cargo:rerun-if-changed=assets/pixel-weave.ico");
     let os = env::var("CARGO_CFG_TARGET_OS").unwrap();
     if os == "macos" {

@@ -1,0 +1,4 @@
+Pixel Weave uses MiSans Regular by Xiaomi.
+
+MiSans is provided under the MiSans Font Intellectual Property License Agreement.
+https://hyperos.mi.com/font/en/download/

@@ -196,14 +196,18 @@ impl App {
                 .map(|base| PathBuf::from(base).join("Microsoft/Windows/Fonts")),
             Some(root),
         ];
-        if let Some(bytes) = font_dirs
-            .into_iter()
-            .flatten()
-            .find_map(|dir| std::fs::read(dir.join("MiSans-Regular.ttf")).ok())
-        {
-            fonts
-                .font_data
-                .insert("MiSans".into(), Arc::new(FontData::from_owned(bytes)));
+        let embedded = include_bytes!(concat!(env!("OUT_DIR"), "/misans.ttf"));
+        let misans = if embedded.is_empty() {
+            font_dirs.into_iter().flatten().find_map(|dir| {
+                std::fs::read(dir.join("MiSans-Regular.ttf"))
+                    .ok()
+                    .map(FontData::from_owned)
+            })
+        } else {
+            Some(FontData::from_static(embedded))
+        };
+        if let Some(font) = misans {
+            fonts.font_data.insert("MiSans".into(), Arc::new(font));
             fonts
                 .families
                 .entry(FontFamily::Proportional)
