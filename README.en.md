@@ -4,7 +4,7 @@
 
 A cross-platform desktop tool for pixel rearrangement and animation, built with Rust and egui. It supports Windows and macOS and processes images locally.
 
-[简体中文](README.md) · English
+[简体中文](README.md) | English
 
 ## Features
 
@@ -25,7 +25,7 @@ A cross-platform desktop tool for pixel rearrangement and animation, built with 
 | Windows | MSVC or MinGW-w64 | Media Foundation |
 | macOS | Apple Silicon (verified); Intel (source build, pending runtime verification) | AVFoundation |
 
-A prebuilt Apple Silicon version for macOS 12 or later is available from the [macOS release](https://github.com/royzrh/pixel-weave/releases/tag/v1.0.0-macos). Extract the ZIP and open the app. The app is ad-hoc signed; macOS may require first-launch approval in Privacy & Security settings.
+A prebuilt Apple Silicon version for macOS 12 or later is available from the [macOS release](https://github.com/royzrh/pixel-weave/releases/tag/v1.0.1-macos). Extract the ZIP and open the app. The app is ad-hoc signed; macOS may require first-launch approval in Privacy & Security settings.
 
 ## Quick start
 

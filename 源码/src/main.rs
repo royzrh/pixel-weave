@@ -92,7 +92,7 @@ impl Photo {
         }
     }
     fn read(path: &std::path::Path, slot: &str) -> Result<Self, String> {
-        let img = inputs::load(path).map_err(|e| format!("{slot} · {e}"))?;
+        let img = inputs::load(path).map_err(|e| format!("{slot}: {e}"))?;
         let name = path.file_name().unwrap_or_default().to_string_lossy();
         Ok(Self {
             file: Some(path.to_path_buf()),
@@ -136,7 +136,6 @@ enum Done {
 }
 type Job = Receiver<Result<Done, String>>;
 struct App {
-    logo: TextureHandle,
     cfg: Setup,
     work: Option<Arc<engine::Work>>,
     source_tex: Option<TextureHandle>,
@@ -186,7 +185,10 @@ impl App {
             }
         }
         ctx.set_fonts(fonts);
-        ctx.set_visuals(Visuals::light());
+        let mut visuals = Visuals::light();
+        visuals.selection.bg_fill = Color32::from_gray(224);
+        visuals.selection.stroke.color = Color32::from_gray(35);
+        ctx.set_visuals(visuals);
 
         let cfg = Setup {
             source: None,
@@ -194,17 +196,7 @@ impl App {
             mode: Mode::Pair,
             side: 4096,
         };
-        let icon = app_icon();
-        let logo = ctx.load_texture(
-            "pixel-weave",
-            ColorImage::from_rgba_unmultiplied(
-                [icon.width as usize, icon.height as usize],
-                &icon.rgba,
-            ),
-            TextureOptions::LINEAR,
-        );
         let mut app = Self {
-            logo,
             source_tex: None,
             goal_tex: None,
             work: None,
@@ -392,7 +384,7 @@ impl App {
             2 => tr("重排动画", "pixel-weave"),
             _ if self.cfg.mode == Mode::Shuffle => tr("还原结果", "restored"),
             _ if self.cfg.mode == Mode::Pair => tr("双图重排", "two-images"),
-            _ => tr("彩色拼图", "Palette"),
+            _ => tr("色板重排", "Palette"),
         };
         let Some(path) = dialog
             .set_title(title)
@@ -690,7 +682,7 @@ mod interaction {
         assert_eq!(app.cfg.side, 1024);
         assert_eq!(app.work.as_ref().unwrap().result.dimensions(), (1024, 1024));
         assert!(!app.playing && app.t == 0.);
-        click(&mut app, &ctx, 355., 677.);
+        click(&mut app, &ctx, 355., 671.);
         assert!(app.playing);
         click(&mut app, &ctx, 238., 139.);
         assert!(app.cfg.mode == Mode::Shuffle && !app.playing && app.t == 0.);
@@ -698,7 +690,7 @@ mod interaction {
         app.files(&ctx, vec![img.clone()], false);
         click(&mut app, &ctx, 90., 55.);
         assert!(app.work.is_some());
-        click(&mut app, &ctx, 75., 375.);
+        click(&mut app, &ctx, 75., 306.);
         assert!(!app.playing && app.t == 0.);
         click(&mut app, &ctx, 60., 139.);
         assert!(

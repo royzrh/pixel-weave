@@ -1,55 +1,55 @@
 <svg xmlns="http://www.w3.org/2000/svg" width="512" height="512" viewBox="0 0 64 64">
 <defs>
-<linearGradient id="p0" x1=".32" y1="0" x2=".66" y2="1"><stop stop-color="#ffd38a"/><stop offset="1" stop-color="#ff993e"/></linearGradient>
-<linearGradient id="p1" x1=".32" y1="0" x2=".66" y2="1"><stop stop-color="#ffbc65"/><stop offset="1" stop-color="#ff852e"/></linearGradient>
-<linearGradient id="p2" x1=".32" y1="0" x2=".66" y2="1"><stop stop-color="#ff8b48"/><stop offset="1" stop-color="#f33c19"/></linearGradient>
-<linearGradient id="p3" x1=".32" y1="0" x2=".66" y2="1"><stop stop-color="#ff7941"/><stop offset="1" stop-color="#e83c1a"/></linearGradient>
-<linearGradient id="p4" x1=".32" y1="0" x2=".66" y2="1"><stop stop-color="#657487"/><stop offset="1" stop-color="#374251"/></linearGradient>
-<linearGradient id="p5" x1=".32" y1="0" x2=".66" y2="1"><stop stop-color="#536276"/><stop offset="1" stop-color="#293443"/></linearGradient>
+<linearGradient id="p0" x1=".32" y1="0" x2=".66" y2="1"><stop stop-color="#d8d8d8"/><stop offset="1" stop-color="#adadad"/></linearGradient>
+<linearGradient id="p1" x1=".32" y1="0" x2=".66" y2="1"><stop stop-color="#c6c6c6"/><stop offset="1" stop-color="#a0a0a0"/></linearGradient>
+<linearGradient id="p2" x1=".32" y1="0" x2=".66" y2="1"><stop stop-color="#a6a6a6"/><stop offset="1" stop-color="#6f6f6f"/></linearGradient>
+<linearGradient id="p3" x1=".32" y1="0" x2=".66" y2="1"><stop stop-color="#9b9b9b"/><stop offset="1" stop-color="#6c6c6c"/></linearGradient>
+<linearGradient id="p4" x1=".32" y1="0" x2=".66" y2="1"><stop stop-color="#727272"/><stop offset="1" stop-color="#404040"/></linearGradient>
+<linearGradient id="p5" x1=".32" y1="0" x2=".66" y2="1"><stop stop-color="#606060"/><stop offset="1" stop-color="#323232"/></linearGradient>
 <linearGradient id="edge" x2="0" y2="1"><stop stop-color="white" stop-opacity=".46"/><stop offset=".7" stop-color="white" stop-opacity=".05"/></linearGradient>
 </defs>
 <g>
-  <rect x="2" y="10" width="16" height="16" rx="3.36" transform="translate(0 .65)" fill="#db7025"/>
+  <rect x="2" y="10" width="16" height="16" rx="3.36" transform="translate(0 .65)" fill="#878787"/>
   <rect x="2" y="10" width="16" height="16" rx="3.36" fill="url(#p0)"/>
   <rect x="2.23" y="10.23" width="15.54" height="15.54" rx="3.13" fill="none" stroke="url(#edge)" stroke-width=".46"/>
 </g>
 <g>
-  <rect x="20" y="10" width="16" height="16" rx="3.36" transform="translate(0 .65)" fill="#d65a19"/>
+  <rect x="20" y="10" width="16" height="16" rx="3.36" transform="translate(0 .65)" fill="#787878"/>
   <rect x="20" y="10" width="16" height="16" rx="3.36" fill="url(#p1)"/>
   <rect x="20.23" y="10.23" width="15.54" height="15.54" rx="3.13" fill="none" stroke="url(#edge)" stroke-width=".46"/>
 </g>
 <g transform="rotate(13 54 10)">
-  <rect x="46" y="2" width="16" height="16" rx="3.36" transform="translate(0 .65)" fill="#bd3219"/>
+  <rect x="46" y="2" width="16" height="16" rx="3.36" transform="translate(0 .65)" fill="#595959"/>
   <rect x="46" y="2" width="16" height="16" rx="3.36" fill="url(#p2)"/>
   <rect x="46.23" y="2.23" width="15.54" height="15.54" rx="3.13" fill="none" stroke="url(#edge)" stroke-width=".46"/>
 </g>
 <g>
-  <rect x="2" y="28" width="16" height="16" rx="3.36" transform="translate(0 .65)" fill="#d65a19"/>
+  <rect x="2" y="28" width="16" height="16" rx="3.36" transform="translate(0 .65)" fill="#787878"/>
   <rect x="2" y="28" width="16" height="16" rx="3.36" fill="url(#p1)"/>
   <rect x="2.23" y="28.23" width="15.54" height="15.54" rx="3.13" fill="none" stroke="url(#edge)" stroke-width=".46"/>
 </g>
 <g>
-  <rect x="20" y="28" width="16" height="16" rx="3.36" transform="translate(0 .65)" fill="#bf3014"/>
+  <rect x="20" y="28" width="16" height="16" rx="3.36" transform="translate(0 .65)" fill="#585858"/>
   <rect x="20" y="28" width="16" height="16" rx="3.36" fill="url(#p3)"/>
   <rect x="20.23" y="28.23" width="15.54" height="15.54" rx="3.13" fill="none" stroke="url(#edge)" stroke-width=".46"/>
 </g>
 <g>
-  <rect x="38" y="28" width="16" height="16" rx="3.36" transform="translate(0 .65)" fill="#222b39"/>
+  <rect x="38" y="28" width="16" height="16" rx="3.36" transform="translate(0 .65)" fill="#2a2a2a"/>
   <rect x="38" y="28" width="16" height="16" rx="3.36" fill="url(#p4)"/>
   <rect x="38.23" y="28.23" width="15.54" height="15.54" rx="3.13" fill="none" stroke="url(#edge)" stroke-width=".46"/>
 </g>
 <g>
-  <rect x="2" y="46" width="16" height="16" rx="3.36" transform="translate(0 .65)" fill="#bf3014"/>
+  <rect x="2" y="46" width="16" height="16" rx="3.36" transform="translate(0 .65)" fill="#585858"/>
   <rect x="2" y="46" width="16" height="16" rx="3.36" fill="url(#p3)"/>
   <rect x="2.23" y="46.23" width="15.54" height="15.54" rx="3.13" fill="none" stroke="url(#edge)" stroke-width=".46"/>
 </g>
 <g>
-  <rect x="20" y="46" width="16" height="16" rx="3.36" transform="translate(0 .65)" fill="#222b39"/>
+  <rect x="20" y="46" width="16" height="16" rx="3.36" transform="translate(0 .65)" fill="#2a2a2a"/>
   <rect x="20" y="46" width="16" height="16" rx="3.36" fill="url(#p4)"/>
   <rect x="20.23" y="46.23" width="15.54" height="15.54" rx="3.13" fill="none" stroke="url(#edge)" stroke-width=".46"/>
 </g>
 <g>
-  <rect x="38" y="46" width="16" height="16" rx="3.36" transform="translate(0 .65)" fill="#121925"/>
+  <rect x="38" y="46" width="16" height="16" rx="3.36" transform="translate(0 .65)" fill="#181818"/>
   <rect x="38" y="46" width="16" height="16" rx="3.36" fill="url(#p5)"/>
   <rect x="38.23" y="46.23" width="15.54" height="15.54" rx="3.13" fill="none" stroke="url(#edge)" stroke-width=".46"/>
 </g>
