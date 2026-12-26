@@ -2,6 +2,7 @@ use crate::{motion::Motion, pixels, scale};
 use image::{RgbImage, imageops::crop_imm};
 #[cfg(test)]
 use std::path::Path;
+#[cfg(test)]
 use std::time::Instant;
 #[derive(Clone, Copy, PartialEq)]
 pub enum Mode {
@@ -35,17 +36,19 @@ pub struct Work {
     pub result: RgbImage,
     pub auxiliary: Option<RgbImage>,
     pub motion: Motion,
+    #[cfg(test)]
     pub ms: f64,
 }
 pub fn process(src: Option<&RgbImage>, goal: &RgbImage, mode: Mode, side: u32, seed: u32) -> Work {
-    let (result, auxiliary, ms) = match mode {
+    #[cfg(test)]
+    let now = Instant::now();
+    let (result, auxiliary) = match mode {
         Mode::Pair => {
             let input = fit(
                 src.expect("pair mode requires a source image"),
                 crate::film::EDGE,
             );
             let target = crop(goal, input.width(), input.height());
-            let now = Instant::now();
             let film = crate::film::Film::new(&input, &target);
             let result = film.frame(1.);
             let auxiliary = Some(film.grid());
@@ -53,30 +56,21 @@ pub fn process(src: Option<&RgbImage>, goal: &RgbImage, mode: Mode, side: u32, s
                 result,
                 auxiliary,
                 motion: Motion::Film(film),
+                #[cfg(test)]
                 ms: now.elapsed().as_secs_f64() * 1000.,
             };
         }
         Mode::Shuffle => {
             let target = fit(goal, 4096);
-            let now = Instant::now();
             let p = pixels::permutation(target.as_raw().len() / 3, seed);
             let scrambled = pixels::scatter(&target, &p);
             let recovered = pixels::restore(&scrambled, &p);
-            (
-                recovered,
-                Some(scrambled),
-                now.elapsed().as_secs_f64() * 1000.,
-            )
+            (recovered, Some(scrambled))
         }
         Mode::Palette => {
             let target = crop(goal, side, side);
-            let now = Instant::now();
             let result = pixels::palette(&target);
-            (
-                result,
-                Some(pixels::hilbert(side)),
-                now.elapsed().as_secs_f64() * 1000.,
-            )
+            (result, Some(pixels::hilbert(side)))
         }
     };
     let motion = Motion::Classic(crate::motion::Classic::new(
@@ -89,7 +83,8 @@ pub fn process(src: Option<&RgbImage>, goal: &RgbImage, mode: Mode, side: u32, s
         result,
         auxiliary,
         motion,
-        ms,
+        #[cfg(test)]
+        ms: now.elapsed().as_secs_f64() * 1000.,
     }
 }
 #[test]
