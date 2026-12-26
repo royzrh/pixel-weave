@@ -109,7 +109,8 @@ impl App {
         let split = 302.;
         let top = 70.;
         let bottom = h - 82.;
-        label(&p, 24., 35., tr("像素重排", "Pixel Weave"), 21., INK);
+        photo(&p, area(24., 21., 28., 28.), &self.logo);
+        label(&p, 62., 35., tr("像素重排", "Pixel Weave"), 21., INK);
         if button(
             ui,
             area(w - 411., 16., 142., 38.),

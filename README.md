@@ -27,6 +27,8 @@
 
 macOS 12及以上的Apple Silicon预编译版本可在[macOS Release](https://github.com/royzrh/pixel-weave/releases/tag/v1.0.1-macos)下载。解压ZIP后打开应用。应用采用临时签名，首次打开可能需要在系统设置的“隐私与安全性”中确认。
 
+界面优先使用已安装的 MiSans Regular，缺少时使用默认字体。可下载小米提供的字体，安装后重启应用。[MiSans 官方下载](https://hyperos.mi.com/font/download)
+
 ## 快速开始
 
 1. 选择「打乱还原」并拖入一张图片，或选择其他模式并导入相应图片。

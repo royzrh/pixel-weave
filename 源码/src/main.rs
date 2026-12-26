@@ -136,6 +136,7 @@ enum Done {
 }
 type Job = Receiver<Result<Done, String>>;
 struct App {
+    logo: TextureHandle,
     cfg: Setup,
     work: Option<Arc<engine::Work>>,
     source_tex: Option<TextureHandle>,
@@ -184,6 +185,31 @@ impl App {
                 break;
             }
         }
+        #[cfg(target_os = "macos")]
+        let font_dirs = [
+            std::env::var_os("HOME").map(|home| PathBuf::from(home).join("Library/Fonts")),
+            Some(PathBuf::from("/Library/Fonts")),
+        ];
+        #[cfg(target_os = "windows")]
+        let font_dirs = [
+            std::env::var_os("LOCALAPPDATA")
+                .map(|base| PathBuf::from(base).join("Microsoft/Windows/Fonts")),
+            Some(root),
+        ];
+        if let Some(bytes) = font_dirs
+            .into_iter()
+            .flatten()
+            .find_map(|dir| std::fs::read(dir.join("MiSans-Regular.ttf")).ok())
+        {
+            fonts
+                .font_data
+                .insert("MiSans".into(), Arc::new(FontData::from_owned(bytes)));
+            fonts
+                .families
+                .entry(FontFamily::Proportional)
+                .or_default()
+                .insert(0, "MiSans".into());
+        }
         ctx.set_fonts(fonts);
         let mut visuals = Visuals::light();
         visuals.selection.bg_fill = Color32::from_gray(224);
@@ -196,7 +222,17 @@ impl App {
             mode: Mode::Pair,
             side: 4096,
         };
+        let icon = app_icon();
+        let logo = ctx.load_texture(
+            "pixel-weave",
+            ColorImage::from_rgba_unmultiplied(
+                [icon.width as usize, icon.height as usize],
+                &icon.rgba,
+            ),
+            TextureOptions::LINEAR,
+        );
         let mut app = Self {
+            logo,
             source_tex: None,
             goal_tex: None,
             work: None,
